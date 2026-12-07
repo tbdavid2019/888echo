@@ -58,7 +58,7 @@
     "tail": "wrangler tail"
   },
   "dependencies": {
-    "hono": "^4.13.13",
+    "hono": "^4.13.16",
     "marked": "^18.1.1"
   },
   "devDependencies": {
