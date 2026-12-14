@@ -3,7 +3,7 @@
  * empty, and a post that omits a field never erases the stored one.
  */
 import { describe, it, expect } from "vitest";
-import { authorKey, readAuthor, rememberAuthor } from "../src/widget/author";
+import { authorKey, readAuthor, readAvatar, rememberAuthor, rememberAvatar } from "../src/widget/author";
 
 const fakeStorage = (init: Record<string, string> = {}) => {
 	const m = new Map(Object.entries(init));
@@ -70,5 +70,17 @@ describe("rememberAuthor", () => {
 		};
 		expect(() => rememberAuthor(s, K, { name: "Ada" })).not.toThrow();
 		expect(() => rememberAuthor(null, K, { name: "Ada" })).not.toThrow();
+	});
+});
+
+describe("rememberAvatar / readAvatar", () => {
+	it("round-trips avatar_url without clobbering name or email", () => {
+		const s = fakeStorage();
+		rememberAuthor(s, K, { name: "Ada", email: "ada@example.com" });
+		rememberAvatar(s, K, "https://api.dicebear.com/9.x/bottts/svg?seed=abc123");
+		expect(readAvatar(s, K)).toBe("https://api.dicebear.com/9.x/bottts/svg?seed=abc123");
+		expect(readAuthor(s, K)).toEqual({ name: "Ada", email: "ada@example.com" });
+		rememberAuthor(s, K, { name: "Ada L" });
+		expect(readAvatar(s, K)).toBe("https://api.dicebear.com/9.x/bottts/svg?seed=abc123");
 	});
 });

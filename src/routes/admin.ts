@@ -5,11 +5,13 @@
  * shared security/CSRF middleware, mounts the sub-routers in registration
  * order, and re-exports the helpers/constants imported by tests.
  */
+import { adminLogin } from "./admin-login";
 import { ownerLogin } from "./admin-owner";
 import { importsRoutes } from "./admin/imports";
 import { adminRouter, adminSecurityMiddleware } from "./admin/middleware";
 import { moderationRoutes } from "./admin/moderation";
 import { opbotsRoutes } from "./admin/opbots";
+import { passkeysRoutes } from "./admin/passkeys";
 import { savedRepliesRoutes } from "./admin/saved-replies";
 import { settingsRoutes } from "./admin/settings";
 import { usageRoutes } from "./admin/usage";
@@ -20,13 +22,16 @@ const admin = adminRouter();
 
 admin.use("*", adminSecurityMiddleware);
 
-// Unauthenticated by design: the single-use owner token is the credential.
-// Mounted after the guards above so Origin/CSP/no-store apply.
+// Unauthenticated by design: the single-use owner token, Passkey WebAuthn,
+// or Email OTP is the credential. Mounted after the guards above so
+// Origin/CSP/no-store apply.
 admin.route("/owner", ownerLogin);
+admin.route("/", adminLogin);
 
 admin.route("/", moderationRoutes);
 admin.route("/", usersRoutes);
 admin.route("/", opbotsRoutes);
+admin.route("/", passkeysRoutes);
 admin.route("/", settingsRoutes);
 admin.route("/", webhooksRoutes);
 admin.route("/", usageRoutes);

@@ -5,7 +5,7 @@
  *   - symmetric on the vertical axis (the user-visible point of the design)
  */
 import { describe, it, expect } from "vitest";
-import { identiconSvg } from "../src/lib/identicon";
+import { dicebearAvatarUrl, identiconSvg } from "../src/lib/identicon";
 
 describe("identiconSvg", () => {
 	it("is deterministic for the same seed", () => {
@@ -46,5 +46,45 @@ describe("identiconSvg", () => {
 		expect(svg).toContain('aria-hidden="true"');
 		expect(svg).not.toMatch(/role="img"/);
 		expect(svg).not.toMatch(/aria-label/);
+	});
+});
+
+describe("dicebearAvatarUrl", () => {
+	it("is deterministic for the same seed and style", () => {
+		expect(dicebearAvatarUrl("user-1", "lorelei")).toBe(
+			dicebearAvatarUrl("user-1", "lorelei"),
+		);
+		expect(dicebearAvatarUrl("user-1")).toBe(dicebearAvatarUrl("user-1"));
+	});
+
+	it("differs across different seeds", () => {
+		expect(dicebearAvatarUrl("user-1")).not.toBe(dicebearAvatarUrl("user-2"));
+	});
+
+	it("respects explicitly requested styles", () => {
+		expect(dicebearAvatarUrl("user-1", "bottts")).toBe(
+			"https://api.dicebear.com/9.x/bottts/svg?seed=user-1",
+		);
+	});
+
+	it("encodes special characters in seed safely", () => {
+		expect(dicebearAvatarUrl("user@example.com?foo=bar&baz=1", "lorelei")).toContain(
+			"user%40example.com%3Ffoo%3Dbar%26baz%3D1",
+		);
+	});
+
+	it("normalizes style names case-insensitively with trimming", () => {
+		expect(dicebearAvatarUrl("user-1", "  Bottts  ")).toBe(
+			"https://api.dicebear.com/9.x/bottts/svg?seed=user-1",
+		);
+		expect(dicebearAvatarUrl("user-1", "RANDOM")).toBe(
+			dicebearAvatarUrl("user-1", "random"),
+		);
+	});
+
+	it("returns null when style is off, none, or identicon", () => {
+		expect(dicebearAvatarUrl("user-1", "off")).toBeNull();
+		expect(dicebearAvatarUrl("user-1", "none")).toBeNull();
+		expect(dicebearAvatarUrl("user-1", "identicon")).toBeNull();
 	});
 });

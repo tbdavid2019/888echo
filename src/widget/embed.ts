@@ -61,7 +61,7 @@ import {
 	legacyDraftKey,
 } from "./drafts";
 import { fireAllPending, type Pending, pendingFor, schedulePending } from "./pending-action";
-import { authorKey, readAuthor, rememberAuthor } from "./author";
+import { type AuthorStorage, authorKey, readAuthor, readAvatar, rememberAuthor, rememberAvatar } from "./author";
 import { createTurnstileGate, type TurnstileGate } from "./turnstile-gate";
 import {
 	type ReactionCount,
@@ -1002,7 +1002,6 @@ const buildAvatar = (a: TreeAuthor): HTMLElement => {
 	const wrap = el("div", "gr-avatar");
 	if (a.avatar_url) {
 		const img = el("img");
-		img.setAttribute("src", a.avatar_url);
 		img.setAttribute("alt", "");
 		// The 40px wrapper already reserves the box, so these buy no layout
 		// stability — they buy the network. A long thread is a long thread of
@@ -1016,6 +1015,17 @@ const buildAvatar = (a: TreeAuthor): HTMLElement => {
 		// Provider CDNs get no referrer: which post someone is reading is not
 		// GitHub's or Google's business.
 		img.setAttribute("referrerpolicy", "no-referrer");
+		if (a.avatar_svg) {
+			const fallbackSvg = a.avatar_svg;
+			img.addEventListener(
+				"error",
+				() => {
+					wrap.replaceChildren(parseTrustedHtml(fallbackSvg));
+				},
+				{ once: true },
+			);
+		}
+		img.setAttribute("src", a.avatar_url);
 		wrap.appendChild(img);
 	} else if (a.avatar_svg) {
 		wrap.appendChild(parseTrustedHtml(a.avatar_svg));
@@ -2809,6 +2819,63 @@ const buildTurnstileSlot = (): HTMLElement => {
 	return slot;
 };
 
+const DICE_ICON_SVG =
+	'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gr-dice-icon" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><path d="M16 8h.01M8 8h.01M8 16h.01M16 16h.01M12 12h.01"/></svg>';
+
+const DICEBEAR_STYLES = [
+	"avataaars",
+	"adventurer",
+	"lorelei",
+	"bottts",
+	"notionists",
+	"micah",
+	"thumbs",
+] as const;
+
+const generateDiceBearAvatar = (): string => {
+	const style = DICEBEAR_STYLES[Math.floor(Math.random() * DICEBEAR_STYLES.length)];
+	const seed = Math.random().toString(36).slice(2, 10);
+	return `https://api.dicebear.com/9.x/${style}/svg?seed=${seed}`;
+};
+
+const buildAvatarPicker = (
+	store: AuthorStorage | null,
+	storageKey: string,
+	initialUrl?: string,
+): { wrap: HTMLElement; getAvatarUrl: () => string } => {
+	let currentUrl = initialUrl || generateDiceBearAvatar();
+
+	const wrap = el("div", "gr-avatar-picker");
+	const preview = el("img", "gr-avatar-preview") as HTMLImageElement;
+	preview.src = currentUrl;
+	preview.alt = "";
+	preview.setAttribute("referrerpolicy", "no-referrer");
+	preview.width = 36;
+	preview.height = 36;
+
+	const diceBtn = el("button", "gr-avatar-dice") as HTMLButtonElement;
+	diceBtn.type = "button";
+	const label = s("w.avatar.reroll");
+	diceBtn.setAttribute("aria-label", label);
+	diceBtn.title = label;
+	diceBtn.appendChild(parseTrustedHtml(DICE_ICON_SVG));
+
+	const reroll = () => {
+		currentUrl = generateDiceBearAvatar();
+		preview.src = currentUrl;
+		diceBtn.classList.remove("gr-dice-spin");
+		void diceBtn.offsetWidth;
+		diceBtn.classList.add("gr-dice-spin");
+		rememberAvatar(store, storageKey, currentUrl);
+	};
+
+	diceBtn.addEventListener("click", reroll);
+	preview.addEventListener("click", reroll);
+
+	wrap.append(preview, diceBtn);
+	return { wrap, getAvatarUrl: () => currentUrl };
+};
+
 const buildNameInput = (cls?: string): HTMLInputElement => {
 	const name = el("input");
 	if (cls) {
@@ -2864,10 +2931,16 @@ const buildReplyForm = (parent: TreeNode, ctx: WidgetCtx): HTMLElement => {
 	const draft = attachDraft(ta, key, legacyDraftKey(ctx.slug, parent.id));
 
 	let nameInput: HTMLInputElement | null = null;
+	let avatarPicker: { wrap: HTMLElement; getAvatarUrl: () => string } | null = null;
 	if (!ctx.me) {
-		nameInput = buildNameInput();
-		prefill(nameInput, readAuthor(authorStore(ctx.host), authorKey(ctx.apiOrigin)).name);
-		wrap.appendChild(nameInput);
+		const aStore = authorStore(ctx.host);
+		const aKey = authorKey(ctx.apiOrigin);
+		const authorRow = el("div", "gr-author-row");
+		avatarPicker = buildAvatarPicker(aStore, aKey, readAvatar(aStore, aKey));
+		nameInput = buildNameInput("gr-name-input");
+		prefill(nameInput, readAuthor(aStore, aKey).name);
+		authorRow.append(avatarPicker.wrap, nameInput);
+		wrap.appendChild(authorRow);
 	}
 	if (isStaff(ctx.me)) wrap.appendChild(buildStaffToggle());
 	wrap.appendChild(buildWritePreview(ta, ctx.apiBase, true));
@@ -3019,9 +3092,11 @@ const buildReplyForm = (parent: TreeNode, ctx: WidgetCtx): HTMLElement => {
 				notice(s("w.ts.interactive"));
 				return;
 			}
+			const avatarUrl = avatarPicker?.getAvatarUrl() ?? "";
 			const res = await apiJson(ctx.apiBase, "/api/v1/comments", {
 				slug: ctx.slug,
 				name: nameInput?.value ?? "",
+				...(avatarUrl ? { avatar_url: avatarUrl } : {}),
 				body: ta.value,
 				parent_id: parent.id,
 				turnstile_token: turnstileToken,
@@ -3054,8 +3129,12 @@ const buildReplyForm = (parent: TreeNode, ctx: WidgetCtx): HTMLElement => {
 			// Reply landed — drop the saved draft (and any pending save of it)
 			// before the list re-renders.
 			draft.dropIf(ta.value);
-			if (nameInput)
-				rememberAuthor(authorStore(ctx.host), authorKey(ctx.apiOrigin), { name: nameInput.value });
+			if (nameInput) {
+				const aStore = authorStore(ctx.host);
+				const aKey = authorKey(ctx.apiOrigin);
+				rememberAuthor(aStore, aKey, { name: nameInput.value });
+				if (avatarUrl) rememberAvatar(aStore, aKey, avatarUrl);
+			}
 			// The 201 carries the whole comment, so render it rather than paying a
 			// GET to read it back (see insertPostedNode). Pending replies take the
 			// same path as approved ones: `status` comes from the echo, so the
@@ -3570,6 +3649,9 @@ const buildForm = (
 	turnstileAlways: boolean,
 	// Session role is mod/admin: offer the opt-in staff box. The server re-checks.
 	staffEligible: boolean,
+	avatarStorage: AuthorStorage | null = null,
+	avatarStorageKey = "",
+	initialAvatar = "",
 ): HTMLFormElement => {
 	const form = document.createElement("form");
 	form.className = "gr-form";
@@ -3590,7 +3672,10 @@ const buildForm = (
 	form.appendChild(card);
 
 	if (!signedIn) {
-		card.prepend(buildNameInput("gr-name-input"));
+		const authorRow = el("div", "gr-author-row");
+		const picker = buildAvatarPicker(avatarStorage, avatarStorageKey, initialAvatar);
+		authorRow.append(picker.wrap, buildNameInput("gr-name-input"));
+		card.prepend(authorRow);
 	}
 
 	form.appendChild(buildHoneypot());
@@ -4910,6 +4995,11 @@ const loadOnce = async (
 		const authBlock = buildAuthBlock(me, apiBase, providers, authReload, authReload, (m) =>
 			writePageStatus(root, m),
 		);
+		const akey = authorKey(apiOrigin);
+		if (host.dataset.remember === "off") clearDraft(akey);
+		const store = authorStore(host);
+		const savedAuthor = readAuthor(store, akey);
+		const savedAvatar = readAvatar(store, akey);
 		form = buildForm(
 			apiBase,
 			siteKey,
@@ -4918,13 +5008,13 @@ const loadOnce = async (
 			me?.email ?? null,
 			turnstileAlways,
 			isStaff(me),
+			store,
+			akey,
+			savedAvatar,
 		);
 		composer = form.querySelector(".gr-body-input") as HTMLTextAreaElement | null;
 		if (composer)
 			attachDraft(composer, draftKey(apiOrigin, slug, null), legacyDraftKey(slug, null));
-		const akey = authorKey(apiOrigin);
-		if (host.dataset.remember === "off") clearDraft(akey);
-		const savedAuthor = readAuthor(authorStore(host), akey);
 		const nameField = form.querySelector<HTMLInputElement>(".gr-name-input");
 		const emailField = form.querySelector<HTMLInputElement>(".gr-email-input");
 		prefill(nameField, savedAuthor.name);
@@ -4939,7 +5029,7 @@ const loadOnce = async (
 				nameField.focus();
 				forget.remove();
 			});
-			nameField.after(forget);
+			(nameField.closest(".gr-author-row") ?? nameField).after(forget);
 		}
 		if (authBlock) wrap.appendChild(authBlock);
 		wrap.append(form);
@@ -5300,6 +5390,8 @@ const submit = async (
 	// but the name field is not, and a pre-wait snapshot would post a stale one.
 	const nameInput = form.querySelector(".gr-name-input") as HTMLInputElement | null;
 	const name = nameInput?.value ?? "";
+	const avatarPreview = form.querySelector(".gr-avatar-preview") as HTMLImageElement | null;
+	const avatarUrl = nameInput ? (avatarPreview?.src ?? "") : "";
 	const body = (form.querySelector(".gr-body-input") as HTMLTextAreaElement).value;
 	const honeypot = (form.querySelector(".gr-honeypot") as HTMLInputElement).value;
 
@@ -5322,6 +5414,7 @@ const submit = async (
 		const res = await apiJson(apiBase, "/api/v1/comments", {
 			slug,
 			name,
+			...(avatarUrl ? { avatar_url: avatarUrl } : {}),
 			body,
 			turnstile_token: turnstileToken,
 			website: honeypot,
@@ -5403,10 +5496,13 @@ const submit = async (
 			}
 		}
 		// The address is remembered only when the reader used it for notify.
-		rememberAuthor(authorStore(host), authorKey(apiOrigin), {
+		const aStore = authorStore(host);
+		const aKey = authorKey(apiOrigin);
+		rememberAuthor(aStore, aKey, {
 			name,
 			email: notifyCb?.checked ? (emailInput?.value ?? "") : "",
 		});
+		if (avatarUrl) rememberAvatar(aStore, aKey, avatarUrl);
 
 		// The 201 carries the whole comment, so render it instead of spending a
 		// second request reading it back — and instead of re-fetching page one,

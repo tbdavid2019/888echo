@@ -33,19 +33,32 @@ export const authorKey = (origin: string): string => `${AUTHOR_PREFIX}${origin}`
 const clean = (v: unknown): string =>
 	typeof v === "string" ? v.trim().slice(0, FIELD_MAX) : "";
 
+const readRaw = (
+	storage: AuthorStorage | null,
+	key: string,
+): Record<string, unknown> | null => {
+	try {
+		const raw = storage?.getItem(key);
+		const v = raw ? (JSON.parse(raw) as unknown) : null;
+		return typeof v === "object" && v !== null && !Array.isArray(v)
+			? (v as Record<string, unknown>)
+			: null;
+	} catch {
+		return null;
+	}
+};
+
 /**
  * Read the saved details. Missing, corrupt or wrongly-typed entries read as
  * empty; a null storage (blocked localStorage) does too.
  */
 export const readAuthor = (storage: AuthorStorage | null, key: string): Author => {
-	try {
-		const raw = storage?.getItem(key);
-		const v = raw ? (JSON.parse(raw) as Record<string, unknown> | null) : null;
-		return { name: clean(v?.name), email: clean(v?.email) };
-	} catch {
-		return { name: "", email: "" };
-	}
+	const v = readRaw(storage, key);
+	return { name: clean(v?.name), email: clean(v?.email) };
 };
+
+export const readAvatar = (storage: AuthorStorage | null, key: string): string =>
+	clean(readRaw(storage, key)?.avatar_url);
 
 /**
  * Merge `next` into what is stored. An empty field keeps the stored value: a
@@ -57,12 +70,41 @@ export const rememberAuthor = (
 	next: Partial<Author>,
 ): void => {
 	if (!storage) return;
-	const cur = readAuthor(storage, key);
+	const raw = readRaw(storage, key);
+	const cur = { name: clean(raw?.name), email: clean(raw?.email) };
+	const existingAvatar = clean(raw?.avatar_url);
 	const merged = { name: clean(next.name) || cur.name, email: clean(next.email) || cur.email };
 	if (merged.name === cur.name && merged.email === cur.email) return;
 	try {
-		storage.setItem(key, JSON.stringify(merged));
+		const payload: Record<string, string> = { ...merged };
+		if (existingAvatar) payload.avatar_url = existingAvatar;
+		storage.setItem(key, JSON.stringify(payload));
 	} catch {
 		// Quota/disabled: not remembering is fine, breaking the post is not.
+	}
+};
+
+export const rememberAvatar = (
+	storage: AuthorStorage | null,
+	key: string,
+	avatarUrl: string,
+): void => {
+	if (!storage) return;
+	const nextAvatar = clean(avatarUrl);
+	if (!nextAvatar) return;
+	const raw = readRaw(storage, key);
+	const curAvatar = clean(raw?.avatar_url);
+	if (nextAvatar === curAvatar) return;
+	try {
+		storage.setItem(
+			key,
+			JSON.stringify({
+				name: clean(raw?.name),
+				email: clean(raw?.email),
+				avatar_url: nextAvatar,
+			}),
+		);
+	} catch {
+		// Quota/disabled: swallow.
 	}
 };

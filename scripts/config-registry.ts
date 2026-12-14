@@ -253,6 +253,17 @@ export const CONFIG_REGISTRY: ConfigEntry[] = [
 		example: "false",
 		addedIn: "1.0.0",
 	},
+	{
+		name: "AVATAR_STYLE",
+		kind: "var",
+		required: false,
+		group: "Core",
+		hint: 'DiceBear style ("random", "lorelei", "bottts", ...) or "identicon"',
+		description:
+			'Optional. Avatar style for commenters without an avatar URL (`"random"` picks deterministically per user ID, or specify a DiceBear 9.x style, or `"identicon"`/`"off"` for inline SVG only).',
+		example: "random",
+		addedIn: "2.52.0",
+	},
 
 	// ------------------------------------------------- generated secrets
 	{

@@ -37,6 +37,7 @@ import { jsonBodyLimit } from "./lib/body-limit";
 import { requireConfig } from "./lib/require-config";
 import { type LocaleVars, localeMiddleware } from "./lib/locale";
 import { sessionMiddleware } from "./lib/session";
+import { REPO_NAME, REPO_OWNER } from "./lib/version.gen";
 
 export type Bindings = {
 	DB: D1Database;
@@ -82,6 +83,7 @@ export type Bindings = {
 	EMAIL_FROM: string;
 	PUBLIC_BASE_URL: string;
 	CANONICAL_URL?: string;
+	AVATAR_STYLE?: string;
 	WEBHOOK_URL: string;
 	// Optional GitHub token for the "update available" check on /admin/*
 	// (see src/lib/version-check.ts). Unauthenticated GitHub API allows
@@ -395,7 +397,7 @@ app.route("/discord", discord);
 
 app.get("/", (c) =>
 	c.text(
-		"Garrul — self-hosted comments on Cloudflare. See https://github.com/KingPin/Garrul",
+		`Garrul — self-hosted comments on Cloudflare. See https://github.com/${REPO_OWNER}/${REPO_NAME}`,
 	),
 );
 

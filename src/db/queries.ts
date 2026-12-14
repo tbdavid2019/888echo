@@ -3383,6 +3383,8 @@ export const ADMIN_ACTIONS = [
 	"discord.link_code",
 	"discord.unlink",
 	"discord.commands",
+	"passkey.create",
+	"passkey.delete",
 ] as const;
 export type AdminAction = (typeof ADMIN_ACTIONS)[number];
 

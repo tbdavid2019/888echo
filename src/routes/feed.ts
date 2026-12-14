@@ -35,6 +35,7 @@ import { allowedPostUrl, parseAllowedOrigins } from "../lib/cors";
 import { matchCache, putResponse, tryWaitUntil } from "../lib/response-cache";
 import { loadStrings } from "../lib/settings";
 import { feedCacheKey, siteFeedCacheKey } from "../lib/tree-cache";
+import { REPO_NAME, REPO_OWNER } from "../lib/version.gen";
 import { commentAnchorId } from "../widget/permalink";
 
 const feed = new Hono<{ Bindings: Bindings }>();
@@ -94,7 +95,7 @@ const commentLink = (
 const entryId = (host: string, row: { id: string; created_at: number }): string =>
 	`tag:${host},${new Date(row.created_at).toISOString().slice(0, 10)}:comment/${row.id}`;
 
-const generator = `<generator uri="https://github.com/KingPin/Garrul">Garrul</generator>`;
+const generator = `<generator uri="https://github.com/${REPO_OWNER}/${REPO_NAME}">Garrul</generator>`;
 
 const atomEntry = (
 	row: Pick<

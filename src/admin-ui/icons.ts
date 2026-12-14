@@ -36,6 +36,8 @@ const ICON_PATHS: Record<string, string> = {
 	discord:
 		'<path d="M21 5a16 16 0 0 0-4-1l-.5 1a14 14 0 0 0-5 0L11 4a16 16 0 0 0-4 1C4.5 9 3.8 13 4 17a16 16 0 0 0 5 2l1-2"/><path d="M15 19a16 16 0 0 0 5-2c.3-4-.5-8-3-12"/><circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>',
 	chevron: '<polyline points="6 9 12 15 18 9"/>',
+	key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+	logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',
 };
 
 /**

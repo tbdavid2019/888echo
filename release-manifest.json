@@ -187,6 +187,11 @@
       "addedIn": "1.0.0"
     },
     {
+      "name": "AVATAR_STYLE",
+      "required": false,
+      "addedIn": "2.52.0"
+    },
+    {
       "name": "TURNSTILE_ALWAYS",
       "required": false,
       "addedIn": "2.13.0"
@@ -452,7 +457,8 @@
     "0034_uploads.sql",
     "0035_uploads_release_on_delete.sql",
     "0036_cron_indexes.sql",
-    "0037_scale_indexes.sql"
+    "0037_scale_indexes.sql",
+    "0038_admin_login_passkeys.sql"
   ],
   "breakingChanges": [
     {

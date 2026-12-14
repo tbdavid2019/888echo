@@ -75,7 +75,8 @@ export const accessDeniedHtml = (
 <body>
 <h1>${statusTitle(status)}</h1>
 <p>${escapeHtml(message)}</p>
-<p class="muted">Sign in through the comments widget on any page first, then refresh.
+${status === 401 ? '<p><a href="/admin/login"><strong>Sign in with Passkey / Email OTP →</strong></a></p>' : ""}
+<p class="muted">Sign in through <a href="/admin/login">/admin/login</a> or the comments widget on any page first, then refresh.
   Admins are auto-promoted on sign-in if their email is in
   <code>ADMIN_EMAILS</code>.</p>
 </body>
@@ -163,6 +164,7 @@ export const layout = (
 				{ href: "/admin/operator", label: "Operator", icon: "operator" },
 				{ href: "/admin/telegram", label: "Telegram", icon: "telegram" },
 				{ href: "/admin/discord", label: "Discord", icon: "discord" },
+				{ href: "/admin/passkeys", label: "Passkeys", icon: "key" },
 				{ href: "/admin/settings", label: "Settings", icon: "settings" },
 			]
 		: [];
@@ -260,6 +262,7 @@ ${navHtml}
           <span x-show="theme !== 'dark'" x-cloak>${icon("moon")}</span>
         </button>
         <button class="icon-btn" @click="helpOpen = !helpOpen" aria-label="Keyboard shortcuts">?</button>
+        <a href="/admin/logout" class="icon-btn" title="Sign out" aria-label="Sign out">${icon("logout")}</a>
       </span>
     </div>
   </aside>

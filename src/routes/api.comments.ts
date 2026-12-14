@@ -65,7 +65,7 @@ import {
 } from "../db/uploads";
 import { allowedPostUrl } from "../lib/cors";
 import { isReservedName, MAX_NAME, nameKey, sanitizeDisplayName } from "../lib/display-name";
-import { identiconSvg } from "../lib/identicon";
+import { dicebearAvatarUrl, identiconSvg } from "../lib/identicon";
 import { sanitizePostTitle } from "../lib/post-title";
 import { clientIp, requireIpHash } from "../lib/ip-hash";
 import { CURRENT_RENDERER_VERSION, renderMarkdownWithImages, validateBody } from "../lib/markdown";
@@ -177,6 +177,7 @@ type CreateBody = {
 	slug?: string;
 	parent_id?: string | null;
 	name?: string;
+	avatar_url?: string;
 	body?: string;
 	turnstile_token?: string;
 	post_title?: string | null;
@@ -188,6 +189,9 @@ type CreateBody = {
 	/** Only a strict `true` counts; role-checked below. */
 	as_staff?: unknown;
 };
+
+const DICEBEAR_AVATAR_RE =
+	/^https:\/\/api\.dicebear\.com\/9\.x\/[a-z0-9_-]+\/svg\?seed=[a-zA-Z0-9_.-]+$/;
 
 // Upper bound for a host-supplied publish time (~year 2100), matching the
 // auto_close_at clamp. A bogus far-future value would only ever DELAY that one
@@ -223,8 +227,9 @@ const validName = (raw: string | undefined): { ok: true; name: string } | { ok: 
 	return { ok: true, name };
 };
 
-const serializeComment = (c: Comment, author: User) => {
+const serializeComment = (c: Comment, author: User, avatarStyle?: string) => {
 	const isDeleted = c.status === "deleted";
+	const style = avatarStyle || "random";
 	return {
 		id: c.id,
 		post_slug: c.post_slug,
@@ -244,7 +249,7 @@ const serializeComment = (c: Comment, author: User) => {
 			name: author.name,
 			provider: author.provider,
 			avatar_svg: author.avatar_url ? null : identiconSvg(author.id),
-			avatar_url: author.avatar_url,
+			avatar_url: author.avatar_url || dicebearAvatarUrl(author.id, style),
 		},
 	};
 };
@@ -696,6 +701,20 @@ comments.post("/", async (c) => {
 		author = u;
 	}
 
+	const safeAvatarUrl =
+		author.provider === "anon" &&
+		typeof body.avatar_url === "string" &&
+		body.avatar_url.length <= 256 &&
+		DICEBEAR_AVATAR_RE.test(body.avatar_url.trim())
+			? body.avatar_url.trim()
+			: null;
+	if (safeAvatarUrl) {
+		await c.env.DB.prepare("UPDATE users SET avatar_url = ? WHERE id = ?")
+			.bind(safeAvatarUrl, author.id)
+			.run();
+		author.avatar_url = safeAvatarUrl;
+	}
+
 	// The staff marker is a claim about the author, so it is checked against
 	// the resolved author row and never trusted from the body.
 	if (asStaff && author.role !== "mod" && author.role !== "admin") {
@@ -915,7 +934,7 @@ comments.post("/", async (c) => {
 		else await notify;
 	}
 
-	return c.json({ comment: serializeComment(inserted, author) }, 201);
+	return c.json({ comment: serializeComment(inserted, author, c.env.AVATAR_STYLE) }, 201);
 });
 
 /**
@@ -936,9 +955,11 @@ const AUTHOR_BATCH = 90;
 const loadAuthors = async (
 	db: D1Database,
 	rows: TreeComment[],
+	avatarStyle?: string,
 ): Promise<Map<string, TreeAuthor>> => {
 	if (rows.length === 0) return new Map();
 	const userIds = Array.from(new Set(rows.map((r) => r.user_id)));
+	const style = avatarStyle || "random";
 	const stmts: D1PreparedStatement[] = [];
 	for (let i = 0; i < userIds.length; i += AUTHOR_BATCH) {
 		const batch = userIds.slice(i, i + AUTHOR_BATCH);
@@ -971,7 +992,7 @@ const loadAuthors = async (
 				id: user.id,
 				name: user.name,
 				provider: user.provider,
-				avatar_url: user.avatar_url,
+				avatar_url: user.avatar_url || dicebearAvatarUrl(user.id, style),
 				avatar_svg: user.avatar_url ? null : identiconSvg(user.id),
 			});
 		}
@@ -1151,7 +1172,7 @@ export const renderThreads = async (
 	// here are exactly what buildTree will render.
 	const pageIds = rows.map((r) => r.id);
 	const [authors, reactionRows, mineSet, myVotes] = await Promise.all([
-		loadAuthors(env.DB, rows),
+		loadAuthors(env.DB, rows, env.AVATAR_STYLE),
 		listReactionsForComments(env.DB, pageIds),
 		viewerId
 			? listUserReactionsOnComments(env.DB, pageIds, viewerId)
@@ -1647,7 +1668,7 @@ comments.patch("/:id", async (c) => {
 	});
 	const updated = await getComment(c.env.DB, id);
 	if (!updated) return c.json({ error: t("err.internal") }, 500);
-	return c.json({ comment: serializeComment(updated, author) });
+	return c.json({ comment: serializeComment(updated, author, c.env.AVATAR_STYLE) });
 });
 
 comments.delete("/:id", async (c) => {

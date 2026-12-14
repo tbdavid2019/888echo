@@ -367,7 +367,8 @@
    the composer's autosize into a rubber band. */
 .gr-toolbar-btn, .gr-submit, .gr-actions button, .gr-low-score,
 .gr-vote, .gr-reaction, .gr-sort select, .gr-loadmore, .gr-collapse, .gr-showmore,
-.gr-signin button, .gr-signed button, .gr-attribution a, .gr-form .gr-forget {
+.gr-signin button, .gr-signed button, .gr-attribution a, .gr-form .gr-forget,
+.gr-avatar-dice, .gr-avatar-preview {
 	transition: background-color var(--gr-motion), border-color var(--gr-motion),
 		color var(--gr-motion), opacity var(--gr-motion);
 }
@@ -867,6 +868,71 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
 	padding: 0.2rem 0.4rem;
 }
 .gr-sort select:hover { border-color: var(--gr-accent); }
+.gr-author-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	width: 100%;
+}
+.gr-author-row .gr-name-input {
+	flex: 1;
+	min-width: 0;
+}
+.gr-avatar-picker {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+.gr-avatar-preview {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--gr-skel);
+	border: 1px solid var(--gr-border);
+	display: block;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+.gr-avatar-preview:hover { border-color: var(--gr-accent); }
+.gr-avatar-dice {
+	position: absolute;
+	right: -4px;
+	bottom: -4px;
+	width: 18px;
+	height: 18px;
+	padding: 0;
+	border-radius: 50%;
+	background: var(--gr-input-bg);
+	color: var(--gr-muted);
+	border: 1px solid var(--gr-border);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	box-shadow: var(--gr-shadow);
+	box-sizing: border-box;
+	line-height: 1;
+}
+.gr-avatar-dice:hover {
+	color: var(--gr-accent);
+	border-color: var(--gr-accent);
+	transform: scale(1.15);
+}
+.gr-dice-icon {
+	display: block;
+	width: 11px;
+	height: 11px;
+}
+.gr-avatar-dice.gr-dice-spin .gr-dice-icon {
+	animation: gr-dice-spin 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+@keyframes gr-dice-spin {
+	0% { transform: rotate(0deg) scale(1); }
+	50% { transform: rotate(180deg) scale(1.2); }
+	100% { transform: rotate(360deg) scale(1); }
+}
 .gr-reply-form { margin-top: 0.5rem; display: flex; flex-direction: column; gap: 0.4rem; }
 /* 5em is the floor for an *empty* reply box — shorter than the top-level
    composer's 6em, because a reply is nested inside a thread and shouldn't shove

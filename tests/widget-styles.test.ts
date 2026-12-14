@@ -208,4 +208,12 @@ describe("widget stylesheet minification", () => {
 		expect(ratio("#c4b5fd", "#1a1024")).toBeGreaterThanOrEqual(4.5);
 		expect(ratio("#59606d", "#eef0f3")).toBeGreaterThanOrEqual(4.5);
 	});
+
+	it("preserves avatar picker and dice animation styles", () => {
+		expect(minified).toContain(".gr-author-row{");
+		expect(minified).toContain(".gr-avatar-picker{");
+		expect(minified).toContain(".gr-avatar-preview{");
+		expect(minified).toContain(".gr-avatar-dice{");
+		expect(minified).toContain("gr-dice-spin");
+	});
 });
