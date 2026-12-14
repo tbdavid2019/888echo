@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Garrul setup — a fresh clone to a live Worker, asking only what it cannot
+# 888echo setup — a fresh clone to a live Worker, asking only what it cannot
 # work out: the embedding origin and the Turnstile keys.
 #
 # Full run, in order: create D1 + KV (reusing any of that name already in the
@@ -163,7 +163,7 @@ select_account() {
 		return 0
 	fi
 	echo
-	echo "Your Cloudflare login can use $n accounts. Which one gets Garrul?"
+	echo "Your Cloudflare login can use $n accounts. Which one gets 888echo?"
 	i=0
 	while IFS=$'\t' read -r id name; do
 		i=$((i + 1))
@@ -865,7 +865,7 @@ verify_health() {
 	for i in 1 2 3; do
 		if curl -fs "$base/api/v1/health"; then
 			echo
-			echo "✓ $base/api/v1/health answered — Garrul is live"
+			echo "✓ $base/api/v1/health answered — 888echo is live"
 			return 0
 		fi
 		[ "$i" = 3 ] || sleep 10

@@ -11,7 +11,7 @@ All notable changes to the **888echo** sovereign edge comment & discussion engin
 - **Seamless Admin Login Redirect (`/admin/*`)**: Unauthenticated browser `GET` requests (`Accept: text/html`) to `/admin` routes now redirect (`302`) directly to `/admin/login` instead of stopping at a 401 gate page, while API/non-HTML callers continue receiving `401 {"error":"not_authenticated"}`.
 
 ### 🏷️ Installer & Template Naming Alignment (`888echo`)
-- **Default Worker & Resource Names**: Updated `wrangler.example.toml`, `scripts/bindings.ts`, `scripts/setup.sh`, `release-manifest.json`, and `package.json` repository URL so fresh installations default to Worker `888echo`, D1 database `888echo-db`, Analytics dataset `888echo_events`, and `<div id="888echo">`.
+- **Default Worker & Resource Names**: Updated `wrangler.example.toml`, `scripts/bindings.ts`, `scripts/setup.sh`, `scripts/build-config.ts`, `scripts/config-registry.ts`, `scripts/build-version.ts`, `release-manifest.json`, `INSTALL.md`, and `package.json` repository URL so fresh installations default to Worker `888echo`, D1 database `888echo-db`, Analytics dataset `888echo_events`, and `<div id="888echo">`.
 - **GitHub Homepage (`README.md` & `README.zh-Hant.md`)**: Updated repository links, clone instructions, badges, and branding references from `Garrul` to `888echo`, and documented the `/` portal and `/admin` → `/admin/login` redirect.
 
 ---

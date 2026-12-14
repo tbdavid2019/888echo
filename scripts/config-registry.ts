@@ -485,7 +485,7 @@ export const CONFIG_REGISTRY: ConfigEntry[] = [
 		hint: "domain must be verified in Resend",
 		description:
 			"`From:` header for digest emails. Domain must be verified in the provider.",
-		example: "Garrul <comments@example.com>",
+		example: "888echo <comments@example.com>",
 		addedIn: "1.0.0",
 	},
 	{
@@ -568,7 +568,7 @@ export const CONFIG_REGISTRY: ConfigEntry[] = [
 		hint: "the bot's @username, without the @",
 		description:
 			"Optional. Bot `@username` (without `@`). When set, `/admin/telegram` renders a one-tap `t.me/<bot>?start=<code>` deep link instead of manual `/start` steps.",
-		example: "YourGarrulBot",
+		example: "Your888echoBot",
 		addedIn: "1.17.0",
 	},
 

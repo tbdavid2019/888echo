@@ -110,8 +110,8 @@ signed-in commenters too"**) if you want them challenged as well.
 ## 4. Clone, install, run setup
 
 ```bash
-git clone https://github.com/KingPin/Garrul.git
-cd Garrul
+git clone https://github.com/tbdavid2019/888echo.git
+cd 888echo
 git checkout "$(git describe --tags --abbrev=0)"   # latest release, not main
 npm install
 npm run setup
@@ -132,7 +132,7 @@ order, it:
 1. copies `wrangler.example.toml` to `wrangler.toml` (an existing
    `wrangler.toml` is kept), and asks which Cloudflare account to use if
    your login can reach several,
-2. creates the D1 database (`garrul-db`) and four KV namespaces and
+2. creates the D1 database (`888echo-db`) and four KV namespaces and
    writes their IDs into `wrangler.toml`. A resource of that name that
    already exists is reused,
 3. generates `JWT_SECRET` and `IP_HASH_SECRET` and streams them
@@ -253,7 +253,7 @@ deployments on the same free tier; the only difference is sign-in.
 
 **Trying it out — `*.workers.dev`.** Leave the `routes` block
 commented out and deploy. Cloudflare hands you a
-`garrul.<your-subdomain>.workers.dev` URL, which `wrangler deploy`
+`888echo.<your-subdomain>.workers.dev` URL, which `wrangler deploy`
 prints in step 7. Setup looks up your workers.dev subdomain (and registers one if the
 account has none) and fills `PUBLIC_BASE_URL` and `OAUTH_CALLBACK_BASE`
 before the deploy. `ALLOWED_ORIGINS` is still the site that
@@ -336,7 +336,7 @@ with OAuth using an address listed in `ADMIN_EMAILS`.
 Drop the widget into a page on your blog:
 
 ```html
-<div id="garrul" data-slug="hello-world" data-api="https://comments.example.com"></div>
+<div id="888echo" data-slug="hello-world" data-api="https://comments.example.com"></div>
 <script src="https://comments.example.com/embed.js" defer></script>
 ```
 
