@@ -72,3 +72,70 @@ export const matchLocaleIn = (
 	const primary = tag.split("-")[0];
 	return primary ? canonical(keys, MACROLANGUAGE_ALIASES[primary] ?? primary) : undefined;
 };
+
+/**
+ * Resolve the widget's explicit language choice before sending `/bootstrap` or `/config`:
+ *   1. Reader's manual switcher preference stored in `localStorage`
+ *   2. Explicit host attribute `data-lang` (unless empty or `"auto"`)
+ */
+export const resolveWidgetLang = (
+	storedLang: string | null | undefined,
+	dataLang: string | null | undefined,
+): string => {
+	const stored = (storedLang ?? "").trim();
+	if (stored && stored.toLowerCase() !== "auto") return stored;
+	const explicit = (dataLang ?? "").trim();
+	if (explicit && explicit.toLowerCase() !== "auto") return explicit;
+	return "";
+};
+
+/**
+ * Collect ordered browser language preferences for `?bl=`, capped to 8 entries.
+ */
+export const browserLangList = (
+	languages: readonly string[] | undefined,
+	language: string | undefined,
+): string => {
+	const raw = languages && languages.length > 0 ? languages : language ? [language] : [];
+	const out: string[] = [];
+	for (const item of raw) {
+		const tag = typeof item === "string" ? item.trim() : "";
+		if (!tag || out.includes(tag)) continue;
+		out.push(tag);
+		if (out.length >= 8) break;
+	}
+	return out.join(",");
+};
+
+/**
+ * Scope the stored manual language key by API origin (and site origin when known
+ * so iframe mounts on the Worker's origin stay isolated per embedded site).
+ */
+export const extractSiteOrigin = (pageUrl?: string | null): string => {
+	if (!pageUrl) return "";
+	try {
+		const parsed = new URL(pageUrl);
+		if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+			return parsed.origin;
+		}
+	} catch {}
+	return "";
+};
+
+export const langStorageKey = (
+	apiOrigin: string,
+	pageUrl?: string | null,
+): string => {
+	const siteOrigin = extractSiteOrigin(pageUrl);
+	return `888echo:lang:${apiOrigin}${siteOrigin ? `:${siteOrigin}` : ""}`;
+};
+
+/**
+ * Inside our iframe shell, localStorage lives on the Worker's origin rather than
+ * the embedding site's origin. Only persist when we have a site origin to scope
+ * the key; otherwise keep manual switches in memory for the current session.
+ */
+export const canPersistLang = (
+	inIframeShell: boolean,
+	pageUrl?: string | null,
+): boolean => !inIframeShell || extractSiteOrigin(pageUrl) !== "";

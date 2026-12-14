@@ -173,11 +173,15 @@ bootstrap.get("/", async (c) => {
 	// Full locale negotiation, including the operator's default_locale — the
 	// same call `/config` makes, so the widget learns its language here and
 	// echoes it back as `?lang=` on every later request.
-	const defaultLocale = site?.default_locale || resolved.strings.default_locale;
+	const defaultLocale =
+		site?.default_locale && site.default_locale !== "auto"
+			? site.default_locale
+			: resolved.strings.default_locale;
 	const locale = resolveConfigLocale(
 		c.req.query("lang"),
 		c.req.query("hl"),
 		defaultLocale,
+		c.req.query("bl"),
 	);
 
 	// One row serving both the `user` section and the subscription gate below;

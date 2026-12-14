@@ -10,6 +10,12 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_LOCALE } from "../src/i18n";
 import { AUTO_LOCALE, matchLocale, resolveLocale } from "../src/i18n/negotiate";
+import {
+	browserLangList,
+	canPersistLang,
+	langStorageKey,
+	resolveWidgetLang,
+} from "../src/widget/locale-match";
 
 // Built, not written literally. A raw NUL in the source made git classify this
 // whole file as binary, so none of these tests showed up in a diff — the same
@@ -155,10 +161,95 @@ describe("resolveLocale", () => {
 		expect(resolveLocale({ hostPage: "__proto__" })).toBe(FALLBACK_LOCALE);
 	});
 
+	it("falls back to browser list before hostPage when operatorDefault is auto", () => {
+		expect(
+			resolveLocale({
+				operatorDefault: AUTO_LOCALE,
+				browser: "ko-KR,zh-TW,en-US",
+				hostPage: "en",
+			}),
+		).toBe("zh-Hant");
+		expect(
+			resolveLocale({
+				operatorDefault: AUTO_LOCALE,
+				browser: "ja-JP",
+				hostPage: "en",
+			}),
+		).toBe("ja");
+	});
+
+	it("keeps operatorDefault and requested above browser preferences", () => {
+		expect(
+			resolveLocale({
+				operatorDefault: "en",
+				browser: "ja-JP,zh-TW",
+				hostPage: "zh-TW",
+			}),
+		).toBe("en");
+		expect(
+			resolveLocale({
+				requested: "fr",
+				operatorDefault: "en",
+				browser: "ja-JP",
+				hostPage: "zh-TW",
+			}),
+		).toBe("fr");
+	});
+
+	it("falls back to hostPage when browser preferences have no match", () => {
+		expect(
+			resolveLocale({
+				operatorDefault: AUTO_LOCALE,
+				browser: "ko-KR,vi-VN",
+				hostPage: "zh-TW",
+			}),
+		).toBe("zh-Hant");
+	});
+
 	it("only ever returns a key that exists in the registry", () => {
 		for (const raw of ["en", "en-GB", "zz", "", "../x", AUTO_LOCALE]) {
 			const resolved = resolveLocale({ requested: raw, hostPage: raw });
 			expect(matchLocale(resolved)).toBe(resolved);
 		}
+	});
+});
+
+describe("resolveWidgetLang & helpers", () => {
+	it("prefers stored manual selection over data-lang and ignores auto/whitespace", () => {
+		expect(resolveWidgetLang("en", "zh-Hant")).toBe("en");
+		expect(resolveWidgetLang("auto", "zh-Hant")).toBe("zh-Hant");
+		expect(resolveWidgetLang("  ", "AUTO")).toBe("");
+		expect(resolveWidgetLang("", "zh-Hant")).toBe("zh-Hant");
+	});
+
+	it("builds an ordered, deduplicated browser language list capped at 8 entries", () => {
+		expect(
+			browserLangList(["ko-KR", "zh-TW", "ko-KR", "en-US"], "en-US"),
+		).toBe("ko-KR,zh-TW,en-US");
+		expect(browserLangList([], "ja-JP")).toBe("ja-JP");
+		expect(
+			browserLangList(
+				["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"],
+				"z",
+			).split(","),
+		).toHaveLength(8);
+	});
+
+	it("scopes langStorageKey and blocks persistence for un-URL'd iframes", () => {
+		expect(langStorageKey("https://api.example.com")).toBe(
+			"888echo:lang:https://api.example.com",
+		);
+		expect(
+			langStorageKey(
+				"https://api.example.com",
+				"https://blog.example.com/posts/1",
+			),
+		).toBe("888echo:lang:https://api.example.com:https://blog.example.com");
+		expect(langStorageKey("https://api.example.com", "not-a-url")).toBe(
+			"888echo:lang:https://api.example.com",
+		);
+		expect(canPersistLang(false, undefined)).toBe(true);
+		expect(canPersistLang(true, undefined)).toBe(false);
+		expect(canPersistLang(true, "https://blog.example.com/posts/1")).toBe(true);
 	});
 });

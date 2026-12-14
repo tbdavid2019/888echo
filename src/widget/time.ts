@@ -12,11 +12,9 @@
  * than reading the clock or the module-level locale, so the buckets can be
  * unit-tested without a DOM or a fake timer.
  *
- * `locale` is the **site's** resolved locale, not `navigator.language`: same
- * rule as every other string in the widget (src/i18n/negotiate.ts — a German
- * reader on an English blog gets an English widget). The *timezone* is the
- * reader's, because that one is not a property of the site: it is where they
- * are standing.
+ * `locale` is the widget's resolved locale (negotiated from `data-lang`,
+ * operator `default_locale`, browser `navigator.languages`, and `<html lang>`
+ * per `src/i18n/negotiate.ts`). The *timezone* is always the reader's own.
  *
  * Labels are computed at render time and do not tick. A page left open for an
  * hour keeps saying "2 minutes ago" until something re-renders the tree, which

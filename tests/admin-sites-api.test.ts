@@ -152,5 +152,6 @@ describe("Admin Sites REST API & Console", () => {
 		});
 		const htmlZh = await resZh.text();
 		expect(htmlZh).toContain("站台管理");
+		expect(htmlZh).toContain('value="auto"');
 	});
 });

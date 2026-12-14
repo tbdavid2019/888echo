@@ -149,8 +149,10 @@ const localeParams = (
 	qs: URLSearchParams,
 	langExplicit: string,
 	langHint: string,
+	browserLang = "",
 ): void => {
 	if (langExplicit) qs.set("lang", langExplicit);
+	if (!langExplicit && browserLang) qs.set("bl", browserLang);
 	if (langHint) qs.set("hl", langHint);
 };
 
@@ -184,9 +186,10 @@ export const fetchConfig = async (
 	apiBase: string,
 	langExplicit: string,
 	langHint: string,
+	browserLang = "",
 ): Promise<ConfigResponse | null> => {
 	const qs = new URLSearchParams();
-	localeParams(qs, langExplicit, langHint);
+	localeParams(qs, langExplicit, langHint, browserLang);
 	const query = qs.toString();
 	const res = await fetch(
 		`${apiBase}/api/v1/config${query ? `?${query}` : ""}`,
@@ -250,13 +253,14 @@ export const fetchBootstrap = async (
 	langExplicit: string,
 	langHint: string,
 	view: "engagement" | null = null,
+	browserLang = "",
 ): Promise<BootstrapResponse | null> => {
 	if (noBootstrap.has(apiBase)) return null;
 
 	const qs = new URLSearchParams({ slug });
 	if (sort) qs.set("sort", sort);
 	if (view) qs.set("view", view);
-	localeParams(qs, langExplicit, langHint);
+	localeParams(qs, langExplicit, langHint, browserLang);
 
 	// Only the request is guarded here. Widening this to cover the status check
 	// below would swallow the throw it exists to make.

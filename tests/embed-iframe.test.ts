@@ -51,7 +51,15 @@ describe("GET /embed/:slug", () => {
 		expect(res.status).toBe(200);
 		const body = await res.text();
 		expect(body).toContain('data-slug="hello"');
+		expect(body).toContain('data-garrul-frame="1"');
 		expect(body).toContain("/embed.js");
+	});
+
+	it("marks RTL iframes with dir=rtl for RTL locales", async () => {
+		const res = await fetchPage("/embed/hello?lang=ar");
+		expect(res.status).toBe(200);
+		const body = await res.text();
+		expect(body).toContain('<html lang="ar" dir="rtl">');
 	});
 
 	it("rejects an over-long slug", async () => {

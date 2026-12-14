@@ -41,6 +41,12 @@
  */
 
 import { loadErrorMessage } from "./load-error";
+import {
+	browserLangList,
+	canPersistLang,
+	langStorageKey,
+	resolveWidgetLang,
+} from "./locale-match";
 import { watchForSignIn } from "./auth-recovery";
 import { autoSizeTextarea } from "./autosize";
 import {
@@ -118,8 +124,10 @@ let { s, sAround } = makeS();
 // locales are reviewed enough to auto-select), so the widget asks rather than
 // guesses. Nothing but the loading skeleton renders before the answer arrives.
 let locale = "en";
-/** `data-lang` on the mount element — the operator's explicit choice. */
+/** `data-lang` or manual reader choice — explicit locale request (`?lang=`). */
 let langExplicit = "";
+/** Comma-separated browser preferences (`?bl=`), consulted when `langExplicit` & `default_locale` are unset. */
+let langBrowser = "";
 /** The host page's `<html lang>`. A hint; the server may decline to use it. */
 let langHint = "";
 
@@ -3332,14 +3340,31 @@ const init = () => {
 	const apiBase = host.dataset.api ?? SCRIPT_ORIGIN ?? window.location.origin;
 
 	applyDirection(host);
-	// Locale is a property of the site, but readers can also switch language
-	// interactively; local preference wins when explicitly selected.
-	try {
-		const storedLang = localStorage.getItem("888echo:lang");
-		langExplicit = storedLang || host.dataset.lang || "";
-	} catch {
-		langExplicit = host.dataset.lang ?? "";
+	// Locale resolution priority: manual switcher (localStorage) > explicit data-lang > operator default > browser (?bl=) > <html lang> (?hl=).
+	const apiOrigin = new URL(apiBase).origin;
+	const inFrameShell = host.dataset.garrulFrame === "1";
+	const langKey = langStorageKey(apiOrigin, host.dataset.url);
+	let storedLang = "";
+	if (canPersistLang(inFrameShell, host.dataset.url)) {
+		try {
+			storedLang = localStorage.getItem(langKey) ?? "";
+			if (!storedLang && !inFrameShell) {
+				const legacyLang = localStorage.getItem("888echo:lang") ?? "";
+				if (legacyLang) {
+					storedLang = legacyLang;
+					localStorage.setItem(langKey, legacyLang);
+					localStorage.removeItem("888echo:lang");
+				}
+			}
+		} catch {
+			storedLang = "";
+		}
 	}
+	langExplicit = resolveWidgetLang(storedLang, host.dataset.lang);
+	langBrowser =
+		typeof navigator !== "undefined"
+			? browserLangList(navigator.languages, navigator.language)
+			: "";
 	langHint = document.documentElement.lang;
 
 	const root = host.attachShadow({ mode: "open" });
@@ -3914,6 +3939,7 @@ const loadOnce = async (
 			langExplicit,
 			langHint,
 			reactionsOnly ? "engagement" : null,
+			langBrowser,
 		);
 	} catch (err) {
 		// renderError replaces the shadow tree, so the composer this handle
@@ -3929,7 +3955,7 @@ const loadOnce = async (
 		// bootstrap payload degrades exactly as one missing from /config does.
 		const cfg: ConfigResponse | null = boot
 			? (boot.config ?? null)
-			: await fetchConfig(apiBase, langExplicit, langHint);
+			: await fetchConfig(apiBase, langExplicit, langHint, langBrowser);
 		setFormTokenEnabled(formTokenWanted(cfg));
 		if (cfg) {
 			configLoaded = true;
@@ -3943,10 +3969,17 @@ const loadOnce = async (
 					(cfg.strings ?? {}) as StringTable,
 					locale,
 				));
-				// An RTL locale on an LTR page still has to lay out RTL. The host
-				// page's own direction already applied at mount (applyDirection);
-				// this only ever tightens it, never flips a page back to LTR.
-				if (cfg.rtl === true) host.dir = "rtl";
+				// Reset to the host page's direction first; inside our own iframe
+				// shell we also clear documentElement.dir when switching away from RTL.
+				const inFrameShell = host.dataset.garrulFrame === "1";
+				applyDirection(host);
+				if (cfg.rtl === true) {
+					host.dir = "rtl";
+					if (inFrameShell) document.documentElement.dir = "rtl";
+				} else if (inFrameShell) {
+					host.dir = "ltr";
+					document.documentElement.dir = "ltr";
+				}
 			}
 			siteKey = cfg.turnstile_site_key ?? null;
 			// Absent on an older server, which is the same as off — that server
@@ -4284,7 +4317,7 @@ const loadOnce = async (
 	if (!brandingHidden) {
 		const attr = el("p", "gr-attribution");
 		const link = document.createElement("a");
-		link.href = "https://github.com/tbdavid2019/Garrul";
+		link.href = "https://github.com/tbdavid2019/888echo";
 		link.target = "_blank";
 		link.rel = "noopener noreferrer";
 		// The product name is never translated; only the sentence around it is.
@@ -4302,9 +4335,15 @@ const loadOnce = async (
 			"background:transparent;border:none;cursor:pointer;color:inherit;font:inherit;margin-inline-start:0.5rem;padding:0;text-decoration:underline;opacity:0.85;";
 		langBtn.addEventListener("click", () => {
 			const targetLang = isZh ? "en" : "zh-Hant";
-			try {
-				localStorage.setItem("888echo:lang", targetLang);
-			} catch {}
+			const inFrameShell = host.dataset.garrulFrame === "1";
+			if (canPersistLang(inFrameShell, host.dataset.url)) {
+				try {
+					localStorage.setItem(
+						langStorageKey(apiOrigin, host.dataset.url),
+						targetLang,
+					);
+				} catch {}
+			}
 			langExplicit = targetLang;
 			void load(root, slug, apiBase, host);
 		});

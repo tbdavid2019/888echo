@@ -397,8 +397,9 @@ const renderShell = (c: Context<{ Bindings: Bindings }>, slug: string) => {
 		frameAncestors(c.env, selfOrigin),
 	].join("; ");
 
+	const isRtl = LOCALES[docLang]?.rtl === true;
 	const html = `<!doctype html>
-<html lang="${escapeAttr(docLang)}">
+<html lang="${escapeAttr(docLang)}"${isRtl ? ' dir="rtl"' : ""}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -410,7 +411,8 @@ const renderShell = (c: Context<{ Bindings: Bindings }>, slug: string) => {
 </head>
 <body>
 <div
-  id="garrul"${cfg.data.map(([k, v]) => `\n  data-${k}="${escapeAttr(v)}"`).join("")}
+  id="garrul"
+  data-garrul-frame="1"${cfg.data.map(([k, v]) => `\n  data-${k}="${escapeAttr(v)}"`).join("")}
 ></div>
 <script src="${escapeAttr(apiBase)}/embed.js"></script>
 <script>

@@ -336,25 +336,21 @@ Per-framework derivations:
 
 ### Language (since v2.7.0)
 
-**The widget's language is a property of the site, not the reader.** A
-German speaker reading an English blog gets an English widget, because a
-German comment box under English prose reads as broken rather than
-helpful. `Accept-Language` and `navigator.language` are therefore never
-consulted — that is a design decision, not an omission.
-
 Which language a mount renders in, most specific first:
 
-1. `data-lang` on the `#garrul` element — explicit, per-embed, always
-   wins. The only mechanism that works when the host page's
-   `<html lang>` is wrong or missing.
-2. The operator's `default_locale` setting (`/admin/settings`).
-3. The host page's `<html lang>`, which the widget forwards as a hint.
-4. English.
+1. The reader's manual footer language switch (persisted in `localStorage`
+   per site/API origin when safely scoped) — reader's explicit override.
+2. `data-lang` on the `#garrul` / `#888echo` element — explicit, per-embed
+   (unless empty or `"auto"`).
+3. The operator's `default_locale` setting (`/admin/settings` or site-level
+   `default_locale` in `/admin/sites`), when not set to `auto`.
+4. The reader's browser languages (`navigator.languages`), forwarded as `?bl=`
+   when neither manual switch, `data-lang`, nor `default_locale` pins a locale.
+5. The host page's `<html lang>`, which the widget forwards as a hint (`?hl=`).
+6. English.
 
-Only *reviewed* translations may be selected by (3). Machine-seeded
-ones require the explicit opt-in at (1) — so the only person who sees an
-unreviewed translation is an operator who typed the tag and therefore
-reads the language.
+Only *reviewed* translations may be selected by (5) (`<html lang>`). Machine-seeded
+ones require explicit opt-in at (1)/(2)/(3) or browser preference at (4).
 
 ```html
 <div id="garrul" data-slug="hello-world" data-api="{{INSTANCE_URL}}"

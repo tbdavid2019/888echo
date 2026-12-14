@@ -64,6 +64,7 @@ import { isTurnstileConfigured, turnstileAlwaysOn } from "../lib/turnstile";
 import { FALLBACK_LOCALE, LOCALES } from "../i18n";
 import { resolveLocale } from "../i18n/negotiate";
 import { WIDGET_TABLES } from "../i18n/widget";
+import { resolveRequestSite } from "../lib/sites";
 
 const config = new Hono<{ Bindings: Bindings }>();
 
@@ -88,8 +89,9 @@ export const resolveConfigLocale = (
 	requested: string | undefined,
 	hostPage: string | undefined,
 	operatorDefault: string,
+	browser?: string | undefined,
 ): string =>
-	resolveLocale({ requested, operatorDefault, hostPage });
+	resolveLocale({ requested, operatorDefault, browser, hostPage });
 
 /**
  * Build the public widget config body.
@@ -219,10 +221,16 @@ config.get("/", async (c) => {
 	// and a single D1 read — asking for them separately would just be three
 	// concurrent misses racing to derive the same object.
 	const resolved = await loadSettings(c.env);
+	const site = await resolveRequestSite(c.req, c.env.DB);
+	const defaultLocale =
+		site?.default_locale && site.default_locale !== "auto"
+			? site.default_locale
+			: resolved.strings.default_locale;
 	const locale = resolveConfigLocale(
 		c.req.query("lang"),
 		c.req.query("hl"),
-		resolved.strings.default_locale,
+		defaultLocale,
+		c.req.query("bl"),
 	);
 	return c.json(buildConfigPayload(c.env, resolved, locale));
 });

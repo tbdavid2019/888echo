@@ -227,9 +227,10 @@ describe("fetchBootstrap — the request it sends", () => {
 		sort: SortKey | null,
 		langExplicit = "",
 		langHint = "",
+		browserLang = "",
 	): Promise<URL> => {
 		const calls = stubFetch(() => jsonRes(MOUNTABLE));
-		await fetchBootstrap(API, SLUG, sort, langExplicit, langHint);
+		await fetchBootstrap(API, SLUG, sort, langExplicit, langHint, null, browserLang);
 		return new URL(calls[0]?.url ?? "");
 	};
 
@@ -261,6 +262,13 @@ describe("fetchBootstrap — the request it sends", () => {
 		const hintOnly = await askFor("new", "", "fr");
 		expect(hintOnly.searchParams.has("lang")).toBe(false);
 		expect(hintOnly.searchParams.get("hl")).toBe("fr");
+		const browserFallback = await askFor("new", "", "en", "ko-KR,zh-TW");
+		expect(browserFallback.searchParams.has("lang")).toBe(false);
+		expect(browserFallback.searchParams.get("bl")).toBe("ko-KR,zh-TW");
+		expect(browserFallback.searchParams.get("hl")).toBe("en");
+		const explicitBeatsBrowser = await askFor("new", "de", "en", "ko-KR,zh-TW");
+		expect(explicitBeatsBrowser.searchParams.get("lang")).toBe("de");
+		expect(explicitBeatsBrowser.searchParams.has("bl")).toBe(false);
 	});
 
 	it("encodes a slug with path characters in it", async () => {

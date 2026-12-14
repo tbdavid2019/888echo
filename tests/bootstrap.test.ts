@@ -177,6 +177,11 @@ describe("bootstrap — section equivalence", () => {
 		const standalone = await json("/api/v1/config?lang=de");
 		expect(boot.config).toEqual(standalone);
 		expect(boot.config.locale).toBe("de");
+
+		const bootBl = await json(`/api/v1/bootstrap?slug=${SLUG}&bl=ko-KR,zh-TW&hl=en`);
+		const standaloneBl = await json("/api/v1/config?bl=ko-KR,zh-TW&hl=en");
+		expect(bootBl.config).toEqual(standaloneBl);
+		expect(bootBl.config.locale).toBe("zh-Hant");
 	});
 
 	it("serves the same comment tree as GET /comments, anonymous", async () => {

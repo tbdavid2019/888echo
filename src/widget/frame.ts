@@ -26,10 +26,12 @@ if (!cfg) {
 } else {
 	const root = document.documentElement;
 	root.lang = cfg.docLang;
+	if (cfg.docLang === "ar") root.dir = "rtl";
 	root.style.colorScheme = cfg.theme === "auto" ? "light dark" : cfg.theme;
 
 	const host = document.createElement("div");
 	host.id = "garrul";
+	host.dataset.garrulFrame = "1";
 	for (const [k, v] of cfg.data) host.setAttribute(`data-${k}`, v);
 	document.body.append(host);
 

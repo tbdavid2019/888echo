@@ -224,6 +224,7 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
               ${isZh ? "預設語系" : "Default Locale"}
             </label>
             <select x-model="default_locale" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;">
+              <option value="auto">${isZh ? "自動偵測（依瀏覽器 / 全域設定）(auto)" : "Auto (Browser / Global Default)"}</option>
               <option value="zh-Hant">繁體中文 (zh-Hant)</option>
               <option value="en">English (en)</option>
               <option value="ja">日本語 (ja)</option>

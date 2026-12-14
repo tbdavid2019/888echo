@@ -6,6 +6,10 @@ All notable changes to the **888echo** sovereign edge comment & discussion engin
 
 ## [Unreleased]
 
+### 🌐 Auto Browser Language Detection for Widget
+- **Browser Language Fallback (`?bl=`) (`src/widget/embed.ts`, `src/widget/boot.ts`, `src/widget/locale-match.ts`, `src/i18n/negotiate.ts`)**: When `data-lang` is omitted or `"auto"` and no manual switcher preference is saved, the widget sends ordered browser preferences (`navigator.languages` via `?bl=`) negotiated after explicit `data-lang` and operator `default_locale`, and before `<html lang>` (`?hl=`).
+- **Scoped Language Storage & RTL Direction Reset (`src/widget/embed.ts`, `src/routes/embed-iframe.ts`, `src/widget/frame.ts`, `src/admin-ui/pages/sites.ts`)**: Scoped manual language storage per API/site origin (with one-time legacy `888echo:lang` adoption on script-tag embeds and in-memory fallback for un-URL'd iframes), reset iframe `dir` when switching away from RTL locales, added `auto` option to Admin Sites locale selector (inherited cleanly in `/api/v1/bootstrap` & `/api/v1/config`), and updated the widget attribution link to `https://github.com/tbdavid2019/888echo`.
+
 ### ✨ Admin Entry & Passkey Discovery UX
 - **Root Portal Landing Page (`GET /`)**: Replaced plain-text root response with a dark/light responsive `888echo` landing page featuring direct entry buttons to `/admin/login` (Passkey / Email 2FA) and `/admin`, plus updated repository link (`https://github.com/tbdavid2019/888echo`).
 - **Seamless Admin Login Redirect (`/admin/*`)**: Unauthenticated browser `GET` requests (`Accept: text/html`) to `/admin` routes now redirect (`302`) directly to `/admin/login` instead of stopping at a 401 gate page, while API/non-HTML callers continue receiving `401 {"error":"not_authenticated"}`.

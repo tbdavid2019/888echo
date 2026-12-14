@@ -1,29 +1,20 @@
 /**
  * Locale negotiation.
  *
- * The governing rule: **locale is a property of the site, not the reader.** A
- * German speaker reading an English blog should get an English widget — a
- * German comment box under English prose reads as broken, not helpful. So
- * `Accept-Language` and `navigator.language` are deliberately never consulted.
- * That is a design decision, not an omission; it also means no response here
- * ever needs to `Vary` on a header or carry a locale in a cache key.
- *
  * Precedence, most specific first:
  *
- *   1. `?lang=` — explicit. Comes from `data-lang` on the mount element, or
- *      from the iframe route's own query param. Per-embed, so it wins.
- *   2. The operator's `default_locale` setting, when they have actually set
- *      one. The built-in value is the sentinel `"auto"`, which is not a locale
- *      and therefore falls through — that is what distinguishes "never
- *      configured" from "deliberately set to English".
- *   3. `?hl=` — the host page's `<html lang>`, forwarded by the widget as a
+ *   1. `?lang=` — explicit. Comes from the reader's manual footer toggle (when
+ *      persisted), `data-lang` on the mount element, or the iframe route's
+ *      query param.
+ *   2. The operator's `default_locale` setting (site-level or global), when
+ *      explicitly set (anything other than `"auto"`).
+ *   3. `?bl=` — comma-separated ordered browser language preferences
+ *      (`navigator.languages`), consulted only when neither `data-lang` nor
+ *      the operator's `default_locale` pins a locale.
+ *   4. `?hl=` — the host page's `<html lang>`, forwarded by the widget as a
  *      *hint*. Only `source`/`reviewed` locales may be selected this way;
- *      machine-seeded translations require the explicit opt-in at (1).
- *   4. English.
- *
- * (2) beats (3) because explicit configuration should beat inference:
- * `<html lang>` is frequently untouched theme boilerplate, while an operator
- * who opened the settings page and picked a language meant it.
+ *      machine-seeded translations require (1) or (3).
+ *   5. English.
  */
 import { matchLocaleIn } from "../widget/locale-match";
 import { FALLBACK_LOCALE, LOCALES, isAutoSelectable } from "./index";
@@ -51,13 +42,26 @@ export const matchLocale = (raw: string | null | undefined): string | undefined 
 	matchLocaleIn(Object.keys(LOCALES), raw);
 
 export interface LocaleSources {
-	/** `?lang=` — explicit per-embed choice. */
+	/** `?lang=` — explicit per-embed or manual reader choice. */
 	readonly requested?: string | null | undefined;
 	/** The operator's `default_locale` setting (may be the `auto` sentinel). */
 	readonly operatorDefault?: string | null | undefined;
+	/** `?bl=` — ordered comma-separated browser preferences (`navigator.languages`). */
+	readonly browser?: string | null | undefined;
 	/** `?hl=` — host page `<html lang>`. Hint only; auto-selectable locales. */
 	readonly hostPage?: string | null | undefined;
 }
+
+const MAX_BROWSER_TAGS = 8;
+
+const matchBrowserList = (raw: string | null | undefined): string | undefined => {
+	if (typeof raw !== "string" || !raw.trim()) return undefined;
+	for (const part of raw.split(",", MAX_BROWSER_TAGS)) {
+		const matched = matchLocale(part);
+		if (matched) return matched;
+	}
+	return undefined;
+};
 
 export const resolveLocale = (sources: LocaleSources): string => {
 	const explicit = matchLocale(sources.requested);
@@ -65,6 +69,9 @@ export const resolveLocale = (sources: LocaleSources): string => {
 
 	const operator = matchLocale(sources.operatorDefault);
 	if (operator) return operator;
+
+	const browser = matchBrowserList(sources.browser);
+	if (browser) return browser;
 
 	const hint = matchLocale(sources.hostPage);
 	if (hint && isAutoSelectable(hint)) return hint;
