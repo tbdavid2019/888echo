@@ -4,6 +4,18 @@ All notable changes to the **888echo** sovereign edge comment & discussion engin
 
 ---
 
+## [Unreleased]
+
+### ✨ Admin Entry & Passkey Discovery UX
+- **Root Portal Landing Page (`GET /`)**: Replaced plain-text root response with a dark/light responsive `888echo` landing page featuring direct entry buttons to `/admin/login` (Passkey / Email 2FA) and `/admin`, plus updated repository link (`https://github.com/tbdavid2019/888echo`).
+- **Seamless Admin Login Redirect (`/admin/*`)**: Unauthenticated browser `GET` requests (`Accept: text/html`) to `/admin` routes now redirect (`302`) directly to `/admin/login` instead of stopping at a 401 gate page, while API/non-HTML callers continue receiving `401 {"error":"not_authenticated"}`.
+
+### 🏷️ Installer & Template Naming Alignment (`888echo`)
+- **Default Worker & Resource Names**: Updated `wrangler.example.toml`, `scripts/bindings.ts`, `scripts/setup.sh`, `release-manifest.json`, and `package.json` repository URL so fresh installations default to Worker `888echo`, D1 database `888echo-db`, Analytics dataset `888echo_events`, and `<div id="888echo">`.
+- **GitHub Homepage (`README.md` & `README.zh-Hant.md`)**: Updated repository links, clone instructions, badges, and branding references from `Garrul` to `888echo`, and documented the `/` portal and `/admin` → `/admin/login` redirect.
+
+---
+
 ## [2.41.0] - 2026-11-10 — *The 888echo Genesis Release*
 
 ### 🚀 Rebranding & Ecosystem Convergence

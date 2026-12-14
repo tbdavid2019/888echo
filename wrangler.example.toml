@@ -23,7 +23,7 @@
 # ──────────────────────────────────────────────────────────────────────
 # END:must-edit-banner
 
-name = "garrul"
+name = "888echo"
 main = "src/index.ts"
 compatibility_date = "2025-11-01"
 compatibility_flags = ["nodejs_compat"]
@@ -324,7 +324,7 @@ crons = ["*/15 * * * *"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "garrul-db"
+database_name = "888echo-db"
 database_id = "PASTE_FROM_WRANGLER_D1_CREATE"
 # END:d1-databases
 
@@ -358,5 +358,5 @@ id = "PASTE_FROM_WRANGLER_KV_CREATE"
 
 # [[analytics_engine_datasets]]
 # binding = "ANALYTICS"
-# dataset = "garrul_events"
+# dataset = "888echo_events"
 # END:analytics-datasets

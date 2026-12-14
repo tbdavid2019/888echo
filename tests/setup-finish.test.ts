@@ -38,7 +38,7 @@ describe("setup completion status", () => {
 		stub("npm", "echo https://c.blog.test/admin/owner#t=abc");
 		const r = run("verify_health >/dev/null\nfinish");
 		expect(r.status, r.stderr).toBe(0);
-		expect(r.stdout).toContain("=== Garrul is live ===");
+		expect(r.stdout).toContain("=== 888echo is live ===");
 		expect(r.stdout).toContain("admin/owner#t=abc");
 	});
 
@@ -48,7 +48,7 @@ describe("setup completion status", () => {
 		const r = run("verify_health 2>/dev/null\nfinish");
 		expect(r.status).toBe(1);
 		expect(r.stdout).toContain("=== Setup incomplete ===");
-		expect(r.stdout).not.toContain("Garrul is live ===");
+		expect(r.stdout).not.toContain("888echo is live ===");
 	});
 
 	it("reports incomplete, keeps the owner-link error and exits 1 when owner-link fails", () => {
@@ -57,7 +57,7 @@ describe("setup completion status", () => {
 		const r = run("verify_health >/dev/null\nfinish");
 		expect(r.status).toBe(1);
 		expect(r.stdout).toContain("=== Setup incomplete ===");
-		expect(r.stdout).not.toContain("=== Garrul is live ===");
+		expect(r.stdout).not.toContain("=== 888echo is live ===");
 		expect(r.stderr).toContain("wrangler d1 execute failed (1): no account");
 	});
 
@@ -69,6 +69,6 @@ describe("setup completion status", () => {
 		const r = run("verify_health\nfinish", `${dir}:${bin}`);
 		expect(r.status, r.stderr).toBe(0);
 		expect(r.stdout).toContain("deployed; health not checked");
-		expect(r.stdout).toContain("=== Garrul is live ===");
+		expect(r.stdout).toContain("=== 888echo is live ===");
 	});
 });

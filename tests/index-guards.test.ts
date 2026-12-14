@@ -52,7 +52,9 @@ describe("ENV=dev host guard", () => {
 	])("serves local dev host %s", async (url) => {
 		const res = await fetchAt(url, { ENV: "dev" });
 		expect(res.status).toBe(200);
-		expect(await res.text()).toContain("Garrul");
+		const html = await res.text();
+		expect(html).toContain("888echo");
+		expect(html).toContain("/admin/login");
 	});
 });
 

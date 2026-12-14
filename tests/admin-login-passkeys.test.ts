@@ -41,6 +41,15 @@ describe("Admin Login & Passkeys Routes", () => {
 		expect(res.headers.get("location")).toBe("/admin");
 	});
 
+	it("redirects unauthenticated browser GET /admin to /admin/login", async () => {
+		const { request } = setup();
+		const res = await request("/admin", {
+			headers: { cookie: "", accept: "text/html" },
+		});
+		expect(res.status).toBe(302);
+		expect(res.headers.get("location")).toBe("/admin/login");
+	});
+
 	it("handles email OTP code sending and verification", async () => {
 		const { request, sqlite } = setup();
 

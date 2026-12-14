@@ -1,9 +1,9 @@
 # 888echo
 
 [![License: AGPL 3.0](https://img.shields.io/badge/License-AGPL_3.0-blue.svg)](LICENSE)
-[![Version: v2.41.0](https://img.shields.io/badge/version-2.41.0-emerald.svg)](https://github.com/tbdavid2019/Garrul/releases)
-[![Passkey Ready](https://img.shields.io/badge/WebAuthn-Passkey%20Ready-purple.svg)](https://github.com/tbdavid2019/Garrul)
-[![Multi-Site Ready](https://img.shields.io/badge/Architecture-Multi--Site%20System-blue.svg)](https://github.com/tbdavid2019/Garrul)
+[![Version: v2.41.0](https://img.shields.io/badge/version-2.41.0-emerald.svg)](https://github.com/tbdavid2019/888echo/releases)
+[![Passkey Ready](https://img.shields.io/badge/WebAuthn-Passkey%20Ready-purple.svg)](https://github.com/tbdavid2019/888echo)
+[![Multi-Site Ready](https://img.shields.io/badge/Architecture-Multi--Site%20System-blue.svg)](https://github.com/tbdavid2019/888echo)
 
 [English](README.md) | **繁體中文**
 
@@ -103,7 +103,7 @@
 專案內建預先配置的 `.dev.vars.example`（含 Turnstile 開發測試金鑰），無需 Cloudflare 帳戶即可立即在本機運行：
 
 ```bash
-git clone https://github.com/tbdavid2019/Garrul.git 888echo
+git clone https://github.com/tbdavid2019/888echo.git
 cd 888echo
 npm install
 cp wrangler.example.toml wrangler.toml
@@ -154,7 +154,7 @@ npm run dev               # 啟動本機伺服器：http://localhost:8787
 
 ## 🛠️ 維護與日常營運
 
-- **管理後台登入**：前往 `/admin` 或 `/admin/login`。可使用已註冊的 Passkey（Touch ID、Face ID）或輸入在 `ADMIN_EMAILS` 白名單中的電子信箱收取 6 位數登入碼。
+- **管理後台登入**：開啟根網址 `/` 即可點擊進入，或直接前往 `/admin`（未登入的瀏覽器請求會自動導向 `/admin/login`）。可使用已註冊的 Passkey（Touch ID、Face ID）或輸入在 `ADMIN_EMAILS` 白名單中的電子信箱收取 6 位數登入碼。
 - **多站台管理**：在 `/admin/sites` 可隨時新增、編輯或刪除獨立站台與網域。新增的網域將即時自動獲得 CORS 白名單授權。
 - **全域站台切換**：在後台側邊欄頂部的下拉式選單中，可隨時切換至特定站台檢視該站專屬的留言、佇列與統計數據，或選擇「全部站台」宏觀監控。
 - **實時日誌監控**：使用 `npx wrangler tail` 查看邊緣即時日誌（絕不記錄敏感個資 PII）。

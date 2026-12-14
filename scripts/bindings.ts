@@ -32,7 +32,7 @@ export type DerivedBindings = {
 	strings: string[];
 };
 
-const ANALYTICS_DATASET = "garrul_events";
+const ANALYTICS_DATASET = "888echo_events";
 
 /** Reads the source that `parseBindings` expects. */
 export const readBindingsSource = (repoRoot: string): string =>
@@ -70,7 +70,7 @@ export const parseBindings = (src: string): DerivedBindings => {
 		if (type === "D1Database") {
 			out.d1.push({
 				binding: name,
-				databaseName: name === "DB" ? "garrul-db" : name.toLowerCase(),
+				databaseName: name === "DB" ? "888echo-db" : name.toLowerCase(),
 			});
 		} else if (type === "KVNamespace") {
 			out.kv.push(name);

@@ -374,11 +374,131 @@ app.route("/admin", admin);
 // the route authenticates via the Telegram secret-token header instead.
 app.route("/telegram", telegram);
 
-app.get("/", (c) =>
-	c.text(
-		"888echo — sovereign edge comment & discussion engine on Cloudflare. See https://github.com/tbdavid2019/Garrul",
-	),
-);
+const ROOT_HOME_HTML = `<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>888echo — 主權邊緣留言與討論引擎</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: rgba(22, 29, 44, 0.88);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --fg: #f1f5f9;
+      --fg-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --btn-sec-bg: rgba(255, 255, 255, 0.06);
+      --btn-sec-hover: rgba(255, 255, 255, 0.12);
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card-bg: rgba(255, 255, 255, 0.96);
+        --card-border: rgba(0, 0, 0, 0.08);
+        --fg: #0f172a;
+        --fg-muted: #64748b;
+        --accent: #2563eb;
+        --accent-hover: #1d4ed8;
+        --btn-sec-bg: rgba(15, 23, 42, 0.05);
+        --btn-sec-hover: rgba(15, 23, 42, 0.1);
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      line-height: 1.6;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      width: 100%;
+      max-width: 480px;
+      padding: 2.5rem 2rem;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 0.2rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.14);
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+    h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
+    p { font-size: 0.92rem; color: var(--fg-muted); margin-top: 0.5rem; }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-top: 1.75rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.8rem 1.25rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border-radius: 9px;
+      text-decoration: none;
+      transition: background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      background: var(--btn-sec-bg);
+      color: var(--fg);
+      border: 1px solid var(--card-border);
+    }
+    .btn-secondary:hover { background: var(--btn-sec-hover); }
+    .links {
+      margin-top: 1.75rem;
+      font-size: 0.8rem;
+      color: var(--fg-muted);
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .links a { color: var(--accent); text-decoration: none; }
+    .links a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <span class="badge">888echo Edge Service · Online</span>
+    <h1>888echo</h1>
+    <p>Sovereign edge comment &amp; discussion engine on Cloudflare Workers + D1 + KV.</p>
+    <div class="actions">
+      <a class="btn btn-primary" href="/admin/login">🔐 管理員登入 (Passkey / Email 2FA)</a>
+      <a class="btn btn-secondary" href="/admin">📊 前往管理後台 (Admin Console)</a>
+    </div>
+    <div class="links">
+      <a href="/api/v1/health">Health Check</a>
+      <span>·</span>
+      <a href="https://github.com/tbdavid2019/888echo" target="_blank" rel="noopener">GitHub Repository</a>
+    </div>
+  </main>
+</body>
+</html>`;
+
+app.get("/", (c) => c.html(ROOT_HOME_HTML));
 
 app.notFound((c) => c.json({ error: "not_found" }, 404));
 

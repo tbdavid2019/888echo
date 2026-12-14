@@ -402,7 +402,7 @@
   "d1Databases": [
     {
       "binding": "DB",
-      "databaseName": "garrul-db",
+      "databaseName": "888echo-db",
       "required": true,
       "addedIn": "1.0.0"
     }
@@ -410,7 +410,7 @@
   "analyticsDatasets": [
     {
       "binding": "ANALYTICS",
-      "dataset": "garrul_events",
+      "dataset": "888echo_events",
       "required": false,
       "addedIn": "1.0.0"
     }

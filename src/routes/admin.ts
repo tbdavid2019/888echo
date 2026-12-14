@@ -331,6 +331,9 @@ const requireRole = async (
 ): Promise<User | Response> => {
 	const session = await readSession(c);
 	if (!session) {
+		if (c.req.method === "GET" && wantsHtml(c)) {
+			return c.redirect("/admin/login", 302);
+		}
 		if (wantsHtml(c)) {
 			return c.html(
 				accessDeniedHtml(401, "You need to sign in to access the admin area."),

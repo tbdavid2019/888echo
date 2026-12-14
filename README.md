@@ -1,9 +1,9 @@
 # 888echo
 
 [![License: AGPL 3.0](https://img.shields.io/badge/License-AGPL_3.0-blue.svg)](LICENSE)
-[![Version: v2.41.0](https://img.shields.io/badge/version-2.41.0-emerald.svg)](https://github.com/tbdavid2019/Garrul/releases)
-[![Passkey Ready](https://img.shields.io/badge/WebAuthn-Passkey%20Ready-purple.svg)](https://github.com/tbdavid2019/Garrul)
-[![Multi-Site Ready](https://img.shields.io/badge/Architecture-Multi--Site%20System-blue.svg)](https://github.com/tbdavid2019/Garrul)
+[![Version: v2.41.0](https://img.shields.io/badge/version-2.41.0-emerald.svg)](https://github.com/tbdavid2019/888echo/releases)
+[![Passkey Ready](https://img.shields.io/badge/WebAuthn-Passkey%20Ready-purple.svg)](https://github.com/tbdavid2019/888echo)
+[![Multi-Site Ready](https://img.shields.io/badge/Architecture-Multi--Site%20System-blue.svg)](https://github.com/tbdavid2019/888echo)
 
 **English** | [繁體中文](README.zh-Hant.md)
 
@@ -152,8 +152,8 @@ custom domain, remote migrations, deploy and smoke test:
 zero credentials:
 
 ```bash
-git clone https://github.com/tbdavid2019/Garrul.git
-cd Garrul
+git clone https://github.com/tbdavid2019/888echo.git
+cd 888echo
 npm install
 cp wrangler.example.toml wrangler.toml
 cp .dev.vars.example .dev.vars
@@ -192,8 +192,7 @@ an AI assistant at your instance:
   leak in. Restyle by overriding CSS custom properties on the host
   element; those names are part of the public, semver-protected API
   ([`docs/THEMING.md`](docs/THEMING.md)).
-- **Admin UI & Login**: Access `/admin` or log in directly via `/admin/login`
-  with Passkey (Touch ID / Face ID) or Email 6-digit OTP verification code.
+- **Admin UI & Login**: Visit `/` for the service portal or go straight to `/admin` (unauthenticated browsers auto-redirect to `/admin/login`) to sign in with Passkey (Touch ID / Face ID) or Email 6-digit OTP verification code.
   Emails must be authorized in `ADMIN_EMAILS`.
 - **Logs**: `wrangler tail`. Every request emits a JSON line with a
   request id. No PII (names, emails, comment bodies) is logged.
@@ -252,7 +251,7 @@ problem. Until then the route answers 404.
 
 ## Privacy
 
-Garrul stores:
+888echo stores:
 
 - Comment bodies + author names
 - Email addresses (OAuth users, and subscribers who opted in to digests)
@@ -270,7 +269,7 @@ fill in and link from your footer, and
 [`docs/compliance/`](docs/compliance/) has the paperwork that follows: a
 personal-data inventory, the data-subject rights mapped to the mechanisms
 that serve them, CCPA/CPRA categories, a subprocessor register, and a DSAR
-runbook. Not legal advice, and it does not claim Garrul "is GDPR
+runbook. Not legal advice, and it does not claim 888echo "is GDPR
 compliant": compliance is a property of a deployment.
 
 ## Troubleshooting
