@@ -17,7 +17,9 @@ export const spamSummary = (
 	const provider =
 		env.SPAM_PROVIDER === "workers-ai"
 			? `workers-ai(≥${numbers.spam_ai_threshold}%)`
-			: env.SPAM_PROVIDER || "off";
+			: env.SPAM_PROVIDER === "decision" || env.SPAM_PROVIDER === "gemini"
+				? `decision(gemini≥${numbers.spam_ai_threshold}%)`
+				: env.SPAM_PROVIDER || "off";
 	const heuristics: string[] = [];
 	const minMs = numbers.spam_honeypot_min_ms;
 	if (minMs > 0 && env.SPAM_FORM_TS_SECRET) {

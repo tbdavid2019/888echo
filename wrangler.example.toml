@@ -194,9 +194,12 @@ OAUTH_CALLBACK_BASE = "https://comments.example.com"
 # TELEGRAM_BOT_USERNAME = "YourGarrulBot"
 
 # Anti-spam (all optional; OFF by default). See docs/ANTISPAM.md.
-# Pluggable content classifier — "akismet" or "workers-ai". Leave unset for none.
+# Pluggable content classifier — "akismet", "workers-ai", or "decision" (Gemini Decisions API). Leave unset for none.
 # SPAM_PROVIDER = "akismet"
 # SPAM_PROVIDER = "workers-ai"
+# SPAM_PROVIDER = "decision"
+# GEMINI_DECISION_MODEL = "gemini-decision-2"
+# (set secret GEMINI_API_KEY via `wrangler secret put GEMINI_API_KEY`)
 #
 # Lightweight in-core heuristics. Unset = off. Tripped signals flag the
 # comment to status='pending' (admin queue) — never a silent drop.
@@ -283,6 +286,7 @@ crons = ["*/15 * * * *"]
 #   WEBHOOK_URL — legacy single-URL webhook; prefer /admin/webhooks endpoints
 #   TELEGRAM_BOT_TOKEN — BotFather token; see docs/telegram.md
 #   TELEGRAM_WEBHOOK_SECRET — shared secret for setWebhook; required for inbound commands
+#   GEMINI_API_KEY — required when SPAM_PROVIDER = "decision" or "gemini"
 #   AKISMET_API_KEY — required when SPAM_PROVIDER = "akismet"
 #   AKISMET_SITE_URL — public site URL registered with Akismet
 #   SPAM_FORM_TS_SECRET — HMAC key for signed form-timestamp tokens

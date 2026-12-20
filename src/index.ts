@@ -107,6 +107,8 @@ export type Bindings = {
 	AKISMET_API_KEY?: string;
 	AKISMET_SITE_URL?: string;
 	AI?: Ai;
+	GEMINI_API_KEY?: string;
+	GEMINI_DECISION_MODEL?: string;
 	SPAM_LINK_THRESHOLD?: string;
 	SPAM_AI_THRESHOLD?: string;
 	SPAM_HONEYPOT_MIN_MS?: string;

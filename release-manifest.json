@@ -97,6 +97,11 @@
       "addedIn": "1.17.0"
     },
     {
+      "name": "GEMINI_API_KEY",
+      "required": false,
+      "addedIn": "2.41.1"
+    },
+    {
       "name": "AKISMET_API_KEY",
       "required": false,
       "addedIn": "1.1.1"
@@ -215,6 +220,11 @@
       "name": "SPAM_PROVIDER",
       "required": false,
       "addedIn": "1.1.1"
+    },
+    {
+      "name": "GEMINI_DECISION_MODEL",
+      "required": false,
+      "addedIn": "2.41.1"
     },
     {
       "name": "SPAM_BLOCKLIST",

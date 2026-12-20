@@ -74,6 +74,8 @@ TELEGRAM_BOT_TOKEN=""
 TELEGRAM_WEBHOOK_SECRET=""
 
 # --- Anti-spam ---
+# required when SPAM_PROVIDER = "decision" or "gemini"
+GEMINI_API_KEY=""
 # required when SPAM_PROVIDER = "akismet"
 AKISMET_API_KEY=""
 # public site URL registered with Akismet

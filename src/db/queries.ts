@@ -3585,7 +3585,7 @@ export const adminLatestAuditByTarget = async (
 // Spam verdicts
 // ---------------------------------------------------------------------------
 
-export type SpamVerdictSource = "akismet" | "workers-ai" | "heuristics";
+export type SpamVerdictSource = "akismet" | "workers-ai" | "decision" | "heuristics";
 export type SpamVerdictValue = "spam" | "ham" | "uncertain";
 
 export type SpamVerdictRow = {

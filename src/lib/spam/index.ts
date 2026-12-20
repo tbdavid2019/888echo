@@ -12,6 +12,7 @@
 
 import { log } from "../log";
 import { checkAkismet } from "./akismet";
+import { checkGeminiDecision } from "./decision";
 import { checkWorkersAi } from "./workers-ai";
 
 export type SpamCheckInput = {
@@ -38,6 +39,8 @@ export type SpamEnv = {
 	AKISMET_API_KEY?: string;
 	AKISMET_SITE_URL?: string;
 	AI?: Ai;
+	GEMINI_API_KEY?: string;
+	GEMINI_DECISION_MODEL?: string;
 };
 
 export const checkSpam = async (
@@ -59,6 +62,17 @@ export const checkSpam = async (
 		if (!env.AI) return null;
 		return checkWorkersAi(
 			{ ai: env.AI, threshold: aiThreshold },
+			input,
+		);
+	}
+	if (provider === "decision" || provider === "gemini") {
+		if (!env.GEMINI_API_KEY) return null;
+		return checkGeminiDecision(
+			{
+				apiKey: env.GEMINI_API_KEY,
+				model: env.GEMINI_DECISION_MODEL,
+				threshold: aiThreshold,
+			},
 			input,
 		);
 	}

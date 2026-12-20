@@ -578,11 +578,33 @@ export const CONFIG_REGISTRY: ConfigEntry[] = [
 		kind: "var",
 		required: false,
 		group: "Anti-spam",
-		hint: '"akismet" or "workers-ai"; unset for none',
+		hint: '"akismet", "workers-ai", or "decision" (Gemini); unset for none',
 		description:
-			'Optional. Pluggable content classifier — `akismet` or `workers-ai`. Unset = no classifier. `workers-ai` needs an `[ai]` binding. See `docs/ANTISPAM.md`.',
-		example: "workers-ai",
+			'Optional. Pluggable content classifier — `akismet`, `workers-ai`, or `decision` (`gemini` alias, backed by Google Gemini Decisions API). Unset = no classifier. `workers-ai` needs an `[ai]` binding; `decision` needs `GEMINI_API_KEY`. See `docs/ANTISPAM.md`.',
+		example: "decision",
 		addedIn: "1.1.1",
+	},
+	{
+		name: "GEMINI_API_KEY",
+		kind: "secret",
+		required: false,
+		group: "Anti-spam",
+		hint: 'required when SPAM_PROVIDER = "decision" or "gemini"',
+		description:
+			"Optional. Google Gemini API key for the Decisions API spam classifier (`POST /v1beta/decisions`). Required when `SPAM_PROVIDER=decision` or `gemini`.",
+		example: "your_gemini_api_key_here",
+		addedIn: "2.41.1",
+	},
+	{
+		name: "GEMINI_DECISION_MODEL",
+		kind: "var",
+		required: false,
+		group: "Anti-spam",
+		hint: "Gemini Decisions model (default: gemini-decision-2)",
+		description:
+			"Optional. Google Gemini Decisions model name (e.g. `gemini-decision-2` or `gemini-decision-1`). Defaults to `gemini-decision-2`.",
+		example: "gemini-decision-2",
+		addedIn: "2.41.1",
 	},
 	{
 		name: "AKISMET_API_KEY",
