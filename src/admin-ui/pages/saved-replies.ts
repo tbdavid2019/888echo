@@ -117,7 +117,7 @@ ${errorBanner}
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error || ('Save failed: ' + r.status));
+        throw new Error(j.error || ('${isZh ? "儲存失敗：" : "Save failed: "}' + r.status));
       }
       this.$dispatch('toast', { text: '${isZh ? "已儲存" : "Saved"}' });
       setTimeout(() => location.href = '/admin/saved-replies', 300);
@@ -130,13 +130,13 @@ ${errorBanner}
     if (!confirm('${isZh ? "確定要刪除此快捷回覆嗎？" : "Delete this saved reply?"}')) return;
     this.busy = true;
     try {
-      const r = await fetch('/admin/api/saved-replies/' + id, {
+      const r = await fetch('/admin/api/saved-replies/' + encodeURIComponent(id), {
         method: 'DELETE',
         headers: { 'content-type': 'application/json' },
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error || ('Delete failed: ' + r.status));
+        throw new Error(j.error || ('${isZh ? "刪除失敗：" : "Delete failed: "}' + r.status));
       }
       this.$dispatch('toast', { text: '${isZh ? "已刪除" : "Deleted"}' });
       setTimeout(() => location.href = '/admin/saved-replies', 300);
@@ -159,7 +159,7 @@ ${errorBanner}
         <textarea name="body_md" required rows="10"
                   maxlength="8000" style="width:100%;min-height:160px;font-family:ui-monospace,monospace">${escapeHtml(body)}</textarea>
       </label>
-      <span class="muted" style="font-size:0.75rem">${escapeHtml(REPLY_VARS_HINT)}</span>
+      <span class="muted" style="font-size:0.75rem">${escapeHtml(isZh ? "可用變數：{name}（留言者名稱）、{post}（文章標題）、{mod}（您的名稱）。" : REPLY_VARS_HINT)}</span>
     </p>
     <p>
       <label>${isZh ? "可見範圍" : "Scope"}<br>

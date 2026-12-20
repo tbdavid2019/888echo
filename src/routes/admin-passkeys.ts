@@ -5,10 +5,11 @@
 import { Hono } from "hono";
 import type { Bindings } from "../index";
 import { adminInsertAudit, getUser, type User } from "../db/queries";
-import { generateChallenge } from "../lib/passkey";
+import { generateChallenge, verifyPasskeyRegistration } from "../lib/passkey";
 import { readSession } from "../lib/session";
 import { ulid } from "../lib/ulid";
 import { escapeHtml } from "../admin-ui/escape";
+import { icon } from "../admin-ui/icons";
 
 export const adminPasskeys = new Hono<{ Bindings: Bindings }>();
 
@@ -30,62 +31,73 @@ type PasskeyRow = {
 	last_used_at: number | null;
 };
 
-const formatDate = (ts: number | null): string => {
-	if (!ts) return "從未使用";
-	return new Date(ts).toLocaleString("zh-TW", {
-		timeZone: "Asia/Taipei",
-		year: "numeric",
-		month: "2-digit",
-		day: "2-digit",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+const formatDate = (ts: number | null, isZh: boolean): string => {
+	if (!ts) return isZh ? "從未使用" : "Never";
+	if (isZh) {
+		return `${new Date(ts).toLocaleString("zh-TW", {
+			timeZone: "Asia/Taipei",
+			year: "numeric",
+			month: "2-digit",
+			day: "2-digit",
+			hour: "2-digit",
+			minute: "2-digit",
+		})} (UTC+8)`;
+	}
+	return `${new Date(ts).toISOString().slice(0, 16).replace("T", " ")} UTC`;
 };
 
-export const renderPasskeysPage = (passkeys: PasskeyRow[]): string => {
+export const renderPasskeysPage = (
+	passkeys: PasskeyRow[],
+	isZh: boolean = true,
+): string => {
 	const rows = passkeys.length === 0
-		? `<tr><td colspan="5" style="text-align:center;padding:2rem;" class="muted">目前尚未在此帳號綁定任何 Passkey 裝置金鑰。點擊上方按鈕即可綁定！</td></tr>`
+		? `<tr><td colspan="5" class="muted empty-cell">${isZh ? "目前尚未在此帳號綁定任何 Passkey 裝置金鑰。點擊上方按鈕即可綁定。" : "No passkeys registered for this account yet. Click the button above to add one."}</td></tr>`
 		: passkeys.map((p) => `
 <tr>
-  <td style="font-weight:600;">
-    <span style="display:inline-flex;align-items:center;gap:0.4rem;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+  <td class="passkey-name">
+    <span class="inline-icon-label">
+      ${icon("key", 16)}
       ${escapeHtml(p.name)}
     </span>
   </td>
-  <td><code style="font-size:0.8rem;">${escapeHtml(p.credential_id.slice(0, 16))}…</code></td>
-  <td class="muted">${formatDate(p.created_at)}</td>
-  <td class="muted">${formatDate(p.last_used_at)}</td>
-  <td>
-    <button type="button" class="btn" style="color:#ef4444;padding:0.3rem 0.6rem;font-size:0.8rem;" onclick="deletePasskey('${escapeHtml(p.id)}', '${escapeHtml(p.name)}')">刪除</button>
+  <td><code class="mono-sm">${escapeHtml(p.credential_id.slice(0, 16))}…</code></td>
+  <td class="muted">${formatDate(p.created_at, isZh)}</td>
+  <td class="muted">${formatDate(p.last_used_at, isZh)}</td>
+  <td class="actions">
+    <button type="button"
+            class="btn btn-danger js-delete-passkey"
+            data-passkey-id="${escapeHtml(p.id)}"
+            data-passkey-name="${escapeHtml(p.name)}">${isZh ? "刪除" : "Delete"}</button>
   </td>
 </tr>`).join("");
 
 	return `
-<div class="card" style="margin-bottom:1.5rem;">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+<div class="card passkeys-card" data-lang="${isZh ? "zh-Hant" : "en"}">
+  <div class="card-head card-head-wrap">
     <div>
-      <h3 style="margin:0 0 0.35rem 0;">Passkey 生物辨識與安全金鑰管理</h3>
-      <p class="muted" style="margin:0;font-size:0.875rem;">
-        在此綁定您的 Touch ID、Face ID 或 Windows Hello，未來在 <code>/admin/login</code> 即可免密碼一秒登入！
+      <h3>${isZh ? "Passkey 生物辨識與安全金鑰管理" : "Passkey &amp; Security Key Management"}</h3>
+      <p class="muted card-desc">
+        ${isZh
+					? "在此綁定您的 Touch ID、Face ID 或 Windows Hello，未來在 <code>/admin/login</code> 即可免密碼登入。"
+					: "Register Touch ID, Face ID, or Windows Hello to sign in passwordlessly at <code>/admin/login</code>."}
       </p>
     </div>
-    <button id="btn-add-passkey" type="button" class="btn btn-primary" style="display:flex;align-items:center;gap:0.4rem;padding:0.6rem 1rem;">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-      綁定此裝置 Passkey (Touch ID / Face ID)
+    <button id="btn-add-passkey" type="button" class="btn btn-primary">
+      ${icon("key", 16)}
+      ${isZh ? "綁定此裝置 Passkey (Touch ID / Face ID)" : "Register Passkey on this device"}
     </button>
   </div>
 
-  <div id="passkey-alert" style="display:none;padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.875rem;"></div>
+  <div id="passkey-alert" class="alert-box" role="status" aria-live="polite" hidden></div>
 
   <table>
     <thead>
       <tr>
-        <th>裝置名稱</th>
-        <th>金鑰 ID</th>
-        <th>建立時間</th>
-        <th>最後使用</th>
-        <th>操作</th>
+        <th>${isZh ? "裝置名稱" : "Device"}</th>
+        <th>${isZh ? "金鑰 ID" : "Credential ID"}</th>
+        <th>${isZh ? "建立時間" : "Created"}</th>
+        <th>${isZh ? "最後使用" : "Last used"}</th>
+        <th>${isZh ? "操作" : "Actions"}</th>
       </tr>
     </thead>
     <tbody>
@@ -99,14 +111,14 @@ export const renderPasskeysPage = (passkeys: PasskeyRow[]): string => {
 };
 
 const PASSKEYS_JS = `(function () {
+  var card = document.querySelector(".passkeys-card");
+  var isZh = !card || card.getAttribute("data-lang") !== "en";
   var alertBox = document.getElementById("passkey-alert");
   function showMsg(msg, isError) {
     if (!alertBox) return;
-    alertBox.style.display = "block";
+    alertBox.hidden = false;
     alertBox.textContent = msg;
-    alertBox.style.background = isError ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.12)";
-    alertBox.style.color = isError ? "#ef4444" : "#10b981";
-    alertBox.style.border = isError ? "1px solid rgba(239, 68, 68, 0.3)" : "1px solid rgba(16, 185, 129, 0.3)";
+    alertBox.className = "alert-box " + (isError ? "alert-bad" : "alert-ok");
   }
 
   function b64ToBytes(b64url) {
@@ -128,10 +140,11 @@ const PASSKEYS_JS = `(function () {
   if (btnAdd) {
     if (!window.PublicKeyCredential) {
       btnAdd.disabled = true;
-      btnAdd.title = "此瀏覽器不支援 WebAuthn / Passkey";
+      btnAdd.title = isZh ? "此瀏覽器不支援 WebAuthn / Passkey" : "WebAuthn / Passkey is not supported in this browser";
     } else {
       btnAdd.addEventListener("click", async function () {
-        var name = prompt("請為此裝置的 Passkey 命名（例如：MacBook Touch ID）：", "我的 Passkey (" + (navigator.platform || "裝置") + ")");
+        var defaultName = (isZh ? "我的 Passkey (" : "My Passkey (") + (navigator.platform || (isZh ? "裝置" : "Device")) + ")";
+        var name = prompt(isZh ? "請為此裝置的 Passkey 命名（例如：MacBook Touch ID）：" : "Name this passkey (e.g. MacBook Touch ID):", defaultName);
         if (!name || !name.trim()) return;
 
         btnAdd.disabled = true;
@@ -142,7 +155,7 @@ const PASSKEYS_JS = `(function () {
           });
           var chData = await chRes.json();
           if (!chRes.ok || !chData.challenge) {
-            throw new Error(chData.error || "無法取得註冊挑戰");
+            throw new Error(chData.error || (isZh ? "無法取得註冊挑戰" : "Failed to fetch registration challenge"));
           }
 
           var cred = await navigator.credentials.create({
@@ -155,8 +168,7 @@ const PASSKEYS_JS = `(function () {
                 displayName: chData.userName || "Admin"
               },
               pubKeyCredParams: [
-                { alg: -7, type: "public-key" },  // ES256 (ECDSA P-256)
-                { alg: -257, type: "public-key" } // RS256
+                { alg: -7, type: "public-key" } // ES256 (ECDSA P-256)
               ],
               authenticatorSelection: {
                 authenticatorAttachment: "platform",
@@ -167,13 +179,17 @@ const PASSKEYS_JS = `(function () {
             }
           });
 
-          if (!cred) throw new Error("使用者取消或認證失敗");
+          if (!cred) throw new Error(isZh ? "使用者取消或認證失敗" : "Registration canceled");
 
           var credentialId = bytesToB64(new Uint8Array(cred.rawId));
+          var clientDataJSON = bytesToB64(new Uint8Array(cred.response.clientDataJSON));
           var publicKeySpki = "";
           if (cred.response.getPublicKey) {
             var spki = cred.response.getPublicKey();
             if (spki) publicKeySpki = bytesToB64(new Uint8Array(spki));
+          }
+          if (!publicKeySpki) {
+            throw new Error(isZh ? "瀏覽器未回傳 Passkey 公鑰 (getPublicKey)，請使用較新版本的瀏覽器。" : "Browser did not expose the Passkey public key (getPublicKey).");
           }
 
           var regRes = await fetch("/admin/api/passkeys/register", {
@@ -183,21 +199,22 @@ const PASSKEYS_JS = `(function () {
               name: name.trim(),
               credentialId: credentialId,
               publicKeySpki: publicKeySpki,
+              clientDataJSON: clientDataJSON,
               challenge: chData.challenge
             })
           });
           var regData = await regRes.json();
           if (regRes.ok && regData.ok) {
-            showMsg("🎉 Passkey 綁定成功！頁面即將重新載入...", false);
+            showMsg(isZh ? "Passkey 綁定成功，頁面即將重新載入。" : "Passkey registered. Reloading...", false);
             setTimeout(function () { location.reload(); }, 800);
           } else {
-            throw new Error(regData.error || "註冊失敗");
+            throw new Error(regData.error || (isZh ? "註冊失敗" : "Registration failed"));
           }
         } catch (err) {
           if (err.name === "NotAllowedError") {
-            showMsg("已取消生物辨識操作", true);
+            showMsg(isZh ? "已取消生物辨識操作" : "Biometric prompt canceled", true);
           } else {
-            showMsg("Passkey 綁定失敗: " + err.message, true);
+            showMsg((isZh ? "Passkey 綁定失敗：" : "Passkey registration failed: ") + err.message, true);
           }
         } finally {
           btnAdd.disabled = false;
@@ -206,8 +223,17 @@ const PASSKEYS_JS = `(function () {
     }
   }
 
-  window.deletePasskey = async function (id, name) {
-    if (!confirm("確定要刪除「" + name + "」這組 Passkey 嗎？刪除後將無法再以此金鑰登入。")) return;
+  document.addEventListener("click", async function (ev) {
+    var btn = ev.target && ev.target.closest ? ev.target.closest(".js-delete-passkey") : null;
+    if (!btn) return;
+    var id = btn.getAttribute("data-passkey-id") || "";
+    var name = btn.getAttribute("data-passkey-name") || "";
+    if (!id) return;
+    var msg = isZh
+      ? "確定要刪除「" + name + "」這組 Passkey 嗎？刪除後將無法再以此金鑰登入。"
+      : "Delete passkey \\"" + name + "\\"? You will no longer be able to sign in with it.";
+    if (!confirm(msg)) return;
+    btn.disabled = true;
     try {
       var res = await fetch("/admin/api/passkeys/" + encodeURIComponent(id), {
         method: "DELETE",
@@ -215,15 +241,16 @@ const PASSKEYS_JS = `(function () {
       });
       var data = await res.json();
       if (res.ok && data.ok) {
-        showMsg("Passkey 已成功刪除", false);
+        showMsg(isZh ? "Passkey 已成功刪除" : "Passkey deleted", false);
         setTimeout(function () { location.reload(); }, 500);
       } else {
-        throw new Error(data.error || "刪除失敗");
+        throw new Error(data.error || (isZh ? "刪除失敗" : "Delete failed"));
       }
     } catch (err) {
+      btn.disabled = false;
       showMsg(err.message, true);
     }
-  };
+  });
 })();
 `;
 
@@ -267,20 +294,38 @@ adminPasskeys.post("/api/passkeys/register", async (c) => {
 		name?: string;
 		credentialId?: string;
 		publicKeySpki?: string;
+		clientDataJSON?: string;
 		challenge?: string;
 	}>().catch(() => null);
 
-	if (!body?.name || !body?.credentialId || !body?.challenge) {
-		return c.json({ error: "缺少註冊參數" }, 400);
+	if (
+		!body?.name?.trim() ||
+		!body?.credentialId ||
+		!body?.publicKeySpki ||
+		!body?.clientDataJSON ||
+		!body?.challenge
+	) {
+		return c.json({ error: "missing_registration_params" }, 400);
 	}
 
 	// Verify challenge
 	const key = `passkey_reg_chal:${body.challenge}`;
 	const storedUserId = await c.env.RATE_LIMITS.get(key);
 	if (!storedUserId || storedUserId !== user.id) {
-		return c.json({ error: "挑戰已過期或無效，請重試" }, 400);
+		return c.json({ error: "invalid_or_expired_challenge" }, 400);
 	}
 	await c.env.RATE_LIMITS.delete(key);
+
+	const reqUrl = new URL(c.req.url);
+	const regCheck = await verifyPasskeyRegistration({
+		publicKeySpkiBase64: body.publicKeySpki,
+		clientDataJsonBase64: body.clientDataJSON,
+		expectedChallenge: body.challenge,
+		expectedOrigin: `${reqUrl.protocol}//${reqUrl.host}`,
+	});
+	if (!regCheck.ok) {
+		return c.json({ error: "invalid_registration_data" }, 400);
+	}
 
 	// Insert into admin_passkeys
 	const id = ulid();
@@ -313,17 +358,21 @@ adminPasskeys.delete("/api/passkeys/:id", async (c) => {
 	}
 
 	const id = c.req.param("id");
-	await c.env.DB.prepare(`DELETE FROM admin_passkeys WHERE id = ? AND user_id = ?`)
+	const result = await c.env.DB.prepare(
+		`DELETE FROM admin_passkeys WHERE id = ? AND user_id = ?`,
+	)
 		.bind(id, user.id)
 		.run();
 
-	await adminInsertAudit(c.env.DB, {
-		admin_id: user.id,
-		action: "passkey.delete",
-		target_kind: "passkey",
-		target_id: id,
-		meta: { id },
-	});
+	if (result.meta.changes > 0) {
+		await adminInsertAudit(c.env.DB, {
+			admin_id: user.id,
+			action: "passkey.delete",
+			target_kind: "passkey",
+			target_id: id,
+			meta: { id },
+		});
+	}
 
 	return c.json({ ok: true });
 });

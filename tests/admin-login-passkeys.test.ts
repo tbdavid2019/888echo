@@ -13,6 +13,7 @@ describe("Admin Login & Passkeys Routes", () => {
 			RATE_LIMITS: rateLimits,
 			EMAIL_PROVIDER: "resend",
 			RESEND_API_KEY: "re_test_key",
+			EMAIL_FROM: "noreply@example.com",
 			...extra,
 		});
 		return { ...h, rateLimits };
@@ -115,12 +116,25 @@ describe("Admin Login & Passkeys Routes", () => {
 		const unauthRes = await request("/admin/passkeys", { headers: { cookie: "" } });
 		expect(unauthRes.status).toBe(401);
 
-		// Authenticated
-		const authRes = await request("/admin/passkeys", { sid: ADMIN_SID });
-		expect(authRes.status).toBe(200);
-		const html = await authRes.text();
-		expect(html).toContain("Passkey 生物辨識與安全金鑰管理");
-		expect(html).toContain("btn-add-passkey");
+		// Authenticated (default locale = en)
+		const authEnRes = await request("/admin/passkeys", { sid: ADMIN_SID });
+		expect(authEnRes.status).toBe(200);
+		const enHtml = await authEnRes.text();
+		expect(enHtml).toContain("Passkey &amp; Security Key Management");
+		expect(enHtml).toContain("btn-add-passkey");
+		expect(enHtml).not.toContain("onclick=");
+		expect(enHtml).not.toContain("onchange=");
+
+		// Authenticated (Traditional Chinese locale)
+		const authZhRes = await request("/admin/passkeys", {
+			sid: ADMIN_SID,
+			headers: { "accept-language": "zh-Hant" },
+		});
+		expect(authZhRes.status).toBe(200);
+		const zhHtml = await authZhRes.text();
+		expect(zhHtml).toContain("Passkey 生物辨識與安全金鑰管理");
+		expect(zhHtml).toContain('lang="zh-Hant"');
+		expect(zhHtml).toContain("btn-add-passkey");
 	});
 
 	it("serves /admin/passkeys/app.js client script", async () => {

@@ -1,6 +1,6 @@
-# Installing Garrul
+# Installing 888echo
 
-End-to-end guide to deploying Garrul to production on Cloudflare
+End-to-end guide to deploying 888echo to production on Cloudflare
 Workers. If you just want to poke at it locally, see the
 [local development](#local-development) section at the bottom.
 
@@ -17,7 +17,7 @@ migration. Every step below works on both paths; only
 
 > **Using an AI assistant for install?** `AGENTS-OPERATE.md` at the
 > repo root is purpose-built for AI coding assistants helping you
-> stand up a Garrul Worker — point your AI at it.
+> stand up an 888echo Worker — point your AI at it.
 
 ## Prerequisites
 
@@ -80,7 +80,7 @@ So for `comments.example.com`:
 **GitHub.** Create an OAuth app at
 <https://github.com/settings/developers> → New OAuth App. Use the
 callback URL above. Save the Client ID and generate a Client
-Secret — you'll set both in step 4.
+Secret — you can configure both later with `npm run setup -- --secrets`.
 
 GitHub apps allow exactly one callback URL. If you need staging +
 production, register two apps.
@@ -178,7 +178,7 @@ npx wrangler secret bulk secrets.env
 rm secrets.env
 ```
 
-`secrets.example.env` lists every secret Garrul reads, grouped by
+`secrets.example.env` lists every secret 888echo reads, grouped by
 feature, with a one-line note on where each value comes from.
 
 > **Leave the lines you aren't using commented out.** Wrangler treats
@@ -230,7 +230,7 @@ ADMIN_EMAILS    = "you@example.com"                # comma-separated
 PUBLIC_BASE_URL     = "https://comments.example.com"
 OAUTH_CALLBACK_BASE = "https://comments.example.com"
 EMAIL_PROVIDER = "resend"                          # remove if you don't want email
-EMAIL_FROM     = "Garrul <comments@example.com>"   # ships empty (email off); must be a verified Resend sender
+EMAIL_FROM     = "888echo <comments@example.com>"   # ships empty (email off); must be a verified Resend sender
 ```
 
 `wrangler.example.toml` also carries an `[assets]` block:
@@ -384,7 +384,7 @@ goes — is section 5 of `AGENTS-OPERATE.md`, generated from
 | `DISCORD_CLIENT_ID` / `_SECRET` | for Discord sign-in  | From discord.com/developers → OAuth2. |
 | `EMAIL_PROVIDER`               | for reply notifications | Set to `resend`. |
 | `RESEND_API_KEY`               | for reply notifications | Sender domain must be verified in Resend. |
-| `EMAIL_FROM`                   | for reply notifications | e.g. `Garrul <comments@example.com>`. |
+| `EMAIL_FROM`                   | for reply notifications | e.g. `888echo <comments@example.com>`. |
 | `WEBHOOK_URL`                  | optional             | Fire-and-forget POST on comment events. |
 | `EDIT_WINDOW_MINUTES`          | optional             | Default 15; `0` disables editing. Overridable at runtime from Admin → Settings. |
 | `DEFAULT_SORT`                 | optional             | Order a thread opens in: `new` (default), `old`, or `top`. Readers can still switch; `top` falls back to `new` while voting is off. Overridable at runtime from Admin → Settings. |
@@ -453,7 +453,7 @@ npm run rerender -- --remote  # only if the renderer version bumped
   already committed; the previous Worker keeps serving traffic. Fix
   the deploy issue and re-run `npm run deploy`, or
   `wrangler rollback` to the prior deployment. Do **not** hand-revert
-  the schema — Garrul migrations are additive.
+  the schema — 888echo migrations are additive.
 - Missing secret with `--yes` → the orchestrator refuses, because a
   non-interactive value would have to be inlined (and that leaks via
   shell history / CI logs). Run interactively or set the secret first

@@ -107,10 +107,6 @@ export type Bindings = {
 	AKISMET_API_KEY?: string;
 	AKISMET_SITE_URL?: string;
 	AI?: Ai;
-	OPENAI_API_KEY?: string;
-	OPENAI_DECISION_MODEL?: string;
-	CLEF_PRIMARY_URL?: string;
-	CLEF_FALLBACK_URL?: string;
 	SPAM_LINK_THRESHOLD?: string;
 	SPAM_AI_THRESHOLD?: string;
 	SPAM_HONEYPOT_MIN_MS?: string;
@@ -145,7 +141,7 @@ export type Bindings = {
 	//                              (a shared alias) than the admin accounts.
 	MODERATOR_EMAIL_ENABLED?: string;
 	MODERATOR_NOTIFY_EMAILS?: string;
-	// Set to "1" or "true" to suppress the "Comments by Garrul" attribution
+	// Set to "1" or "true" to suppress the "Comments by 888echo" attribution
 	// rendered under the comment list. Unset = attribution shown.
 	BRANDING_HIDDEN?: string;
 	// Avatar style for default anonymous/no-avatar users: "random" or DiceBear style name.
@@ -383,8 +379,9 @@ const ROOT_HOME_HTML = `<!doctype html>
   <title>888echo — 主權邊緣留言與討論引擎</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg: #090d16;
-      --card-bg: rgba(22, 29, 44, 0.88);
+      --card-bg: #161d2c;
       --card-border: rgba(255, 255, 255, 0.08);
       --fg: #f1f5f9;
       --fg-muted: #94a3b8;
@@ -395,17 +392,19 @@ const ROOT_HOME_HTML = `<!doctype html>
     }
     @media (prefers-color-scheme: light) {
       :root {
+        color-scheme: light;
         --bg: #f8fafc;
-        --card-bg: rgba(255, 255, 255, 0.96);
-        --card-border: rgba(0, 0, 0, 0.08);
+        --card-bg: #ffffff;
+        --card-border: rgba(15, 23, 42, 0.08);
         --fg: #0f172a;
-        --fg-muted: #64748b;
+        --fg-muted: #475569;
         --accent: #2563eb;
         --accent-hover: #1d4ed8;
         --btn-sec-bg: rgba(15, 23, 42, 0.05);
         --btn-sec-hover: rgba(15, 23, 42, 0.1);
       }
     }
+    ::selection { background: rgba(59, 130, 246, 0.25); color: var(--fg); }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -422,24 +421,14 @@ const ROOT_HOME_HTML = `<!doctype html>
       background: var(--card-bg);
       border: 1px solid var(--card-border);
       border-radius: 14px;
-      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+      box-shadow: 0 20px 40px -16px rgba(0, 0, 0, 0.28);
       width: 100%;
-      max-width: 480px;
+      max-width: 460px;
       padding: 2.5rem 2rem;
       text-align: center;
     }
-    .badge {
-      display: inline-block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      padding: 0.2rem 0.65rem;
-      border-radius: 999px;
-      background: rgba(59, 130, 246, 0.14);
-      color: var(--accent);
-      margin-bottom: 1rem;
-    }
-    h1 { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; }
-    p { font-size: 0.92rem; color: var(--fg-muted); margin-top: 0.5rem; }
+    h1 { font-size: 1.85rem; font-weight: 700; letter-spacing: -0.02em; }
+    p { font-size: 0.94rem; color: var(--fg-muted); margin-top: 0.6rem; }
     .actions {
       display: flex;
       flex-direction: column;
@@ -457,7 +446,11 @@ const ROOT_HOME_HTML = `<!doctype html>
       font-weight: 600;
       border-radius: 9px;
       text-decoration: none;
-      transition: background 0.15s ease;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:focus-visible, .links a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
@@ -469,30 +462,38 @@ const ROOT_HOME_HTML = `<!doctype html>
     .btn-secondary:hover { background: var(--btn-sec-hover); }
     .links {
       margin-top: 1.75rem;
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       color: var(--fg-muted);
       display: flex;
       justify-content: center;
-      gap: 1rem;
+      gap: 0.85rem;
       flex-wrap: wrap;
     }
     .links a { color: var(--accent); text-decoration: none; }
     .links a:hover { text-decoration: underline; }
+    @media (prefers-reduced-motion: reduce) {
+      .btn { transition: none; }
+    }
   </style>
 </head>
 <body>
   <main class="card">
-    <span class="badge">888echo Edge Service · Online</span>
     <h1>888echo</h1>
-    <p>Sovereign edge comment &amp; discussion engine on Cloudflare Workers + D1 + KV.</p>
+    <p>構建於 Cloudflare Workers、D1 與 KV 之上的自託管邊緣留言與討論引擎。</p>
     <div class="actions">
-      <a class="btn btn-primary" href="/admin/login">🔐 管理員登入 (Passkey / Email 2FA)</a>
-      <a class="btn btn-secondary" href="/admin">📊 前往管理後台 (Admin Console)</a>
+      <a class="btn btn-primary" href="/admin/login">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+        管理員登入（Passkey / Email 驗證碼）
+      </a>
+      <a class="btn btn-secondary" href="/admin">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        前往管理後台
+      </a>
     </div>
     <div class="links">
-      <a href="/api/v1/health">Health Check</a>
-      <span>·</span>
-      <a href="https://github.com/tbdavid2019/888echo" target="_blank" rel="noopener">GitHub Repository</a>
+      <a href="/api/v1/health">服務狀態檢查</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/tbdavid2019/888echo" target="_blank" rel="noopener">GitHub 專案倉庫</a>
     </div>
   </main>
 </body>

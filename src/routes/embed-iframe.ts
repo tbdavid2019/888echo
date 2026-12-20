@@ -62,7 +62,7 @@ import { type Context, Hono } from "hono";
 import { LOCALES } from "../i18n";
 import type { Bindings } from "../index";
 import { frameConfig, safeApiOrigin } from "../widget/frame-config";
-import { getCachedSitesSync } from "../lib/sites";
+import { getCachedSites } from "../lib/sites";
 
 const iframe = new Hono<{ Bindings: Bindings }>();
 
@@ -92,13 +92,16 @@ const allowedOriginSet = (env: Bindings): Set<string> => {
  * Worker rather than the host site, and operators do not list their own
  * instance in ALLOWED_ORIGINS.
  */
-const frameableOrigins = (env: Bindings, selfOrigin: string): Set<string> => {
+const frameableOrigins = async (env: Bindings, selfOrigin: string): Promise<Set<string>> => {
 	const set = allowedOriginSet(env);
 	set.add(selfOrigin);
-	const sites = getCachedSitesSync(env.DB);
-	for (const s of sites) {
-		set.add(`https://${s.domain.toLowerCase()}`);
-		set.add(`http://${s.domain.toLowerCase()}`);
+	if (env.DB) {
+		const sites = await getCachedSites(env.DB).catch(() => []);
+		for (const s of sites) {
+			const d = s.domain.toLowerCase();
+			set.add(`https://${d}`);
+			if (env.ENV === "dev") set.add(`http://${d}`);
+		}
 	}
 	return set;
 };
@@ -114,11 +117,11 @@ const frameableOrigins = (env: Bindings, selfOrigin: string): Set<string> => {
  * param, so it is gone from both pages; the widget and the documented iframe
  * snippet have always passed the param explicitly.
  */
-const safeParentOrigin = (
+const safeParentOrigin = async (
 	env: Bindings,
 	selfOrigin: string,
 	raw: string | undefined,
-): string => {
+): Promise<string> => {
 	if (!raw) return "";
 	// Reject anything that isn't already a bare origin, so the string we hand
 	// the page is exactly what the browser will compare `e.origin` against.
@@ -126,7 +129,7 @@ const safeParentOrigin = (
 	// Mirrors lib/cors.ts, which also waives the origin gate under ENV=dev — a
 	// local instance typically has no ALLOWED_ORIGINS configured at all.
 	if (env.ENV === "dev") return raw;
-	return frameableOrigins(env, selfOrigin).has(raw) ? raw : "";
+	return (await frameableOrigins(env, selfOrigin)).has(raw) ? raw : "";
 };
 
 /**
@@ -138,9 +141,9 @@ const safeParentOrigin = (
  * ALLOW-FROM is dead in every current browser — so this is the only mechanism
  * available, and it reuses the list an operator already maintains.
  */
-const frameAncestors = (env: Bindings, selfOrigin: string): string => {
+const frameAncestors = async (env: Bindings, selfOrigin: string): Promise<string> => {
 	if (env.ENV === "dev") return "frame-ancestors *";
-	return `frame-ancestors ${[...frameableOrigins(env, selfOrigin)].join(" ")}`;
+	return `frame-ancestors ${[...(await frameableOrigins(env, selfOrigin))].join(" ")}`;
 };
 
 /**
@@ -217,14 +220,15 @@ const frameAncestors = (env: Bindings, selfOrigin: string): string => {
  * callers can't ask us to render someone else's site key with our origin's
  * referer.
  */
-iframe.get("/turnstile-frame", (c) => {
+iframe.get("/turnstile-frame", async (c) => {
 	const siteKey = c.env.TURNSTILE_SITE_KEY ?? "";
 	if (!siteKey) return c.text("turnstile not configured", 404);
 
 	const frameUrl = new URL(c.req.url);
-	const parentOrigin = safeParentOrigin(
+	const selfOrigin = `${frameUrl.protocol}//${frameUrl.host}`;
+	const parentOrigin = await safeParentOrigin(
 		c.env,
-		`${frameUrl.protocol}//${frameUrl.host}`,
+		selfOrigin,
 		c.req.query("parent_origin"),
 	);
 
@@ -245,7 +249,7 @@ iframe.get("/turnstile-frame", (c) => {
 		`connect-src 'self' ${TURNSTILE_ORIGIN}`,
 		`frame-src ${TURNSTILE_ORIGIN}`,
 		"style-src 'unsafe-inline'",
-		frameAncestors(c.env, `${frameUrl.protocol}//${frameUrl.host}`),
+		await frameAncestors(c.env, selfOrigin),
 	].join("; ");
 
 	const html = `<!doctype html>
@@ -360,7 +364,7 @@ iframe.get("/turnstile-frame", (c) => {
 	return c.body(html);
 });
 
-const renderShell = (c: Context<{ Bindings: Bindings }>, slug: string) => {
+const renderShell = async (c: Context<{ Bindings: Bindings }>, slug: string) => {
 	const url = new URL(c.req.url);
 	const selfOrigin = `${url.protocol}//${url.host}`;
 	const cfg = frameConfig(slug, url.searchParams, selfOrigin, {
@@ -369,7 +373,12 @@ const renderShell = (c: Context<{ Bindings: Bindings }>, slug: string) => {
 		dev: c.env.ENV === "dev",
 	});
 	if (!cfg) return c.text("invalid slug", 400);
-	const { apiBase, theme, docLang, parentOrigin } = cfg;
+	const { apiBase, theme, docLang } = cfg;
+	// Allow registered multi-site domains to receive height postMessages without
+	// widening the ?api= script-loading origin allowlist.
+	const parentOrigin =
+		cfg.parentOrigin ||
+		(await safeParentOrigin(c.env, selfOrigin, url.searchParams.get("parent_origin") ?? undefined));
 
 	// CSP: third-party origins we contact are apiBase (embed.js + API calls)
 	// and Turnstile (anonymous bot check). frame-ancestors pins who may frame
@@ -394,7 +403,7 @@ const renderShell = (c: Context<{ Bindings: Bindings }>, slug: string) => {
 		"style-src 'unsafe-inline'",
 		"img-src data: https:",
 		"font-src data:",
-		frameAncestors(c.env, selfOrigin),
+		await frameAncestors(c.env, selfOrigin),
 	].join("; ");
 
 	const isRtl = LOCALES[docLang]?.rtl === true;

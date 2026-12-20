@@ -203,10 +203,20 @@ export const corsAndCsrf = (): MiddlewareHandler => {
 
 		let isSiteDomain = false;
 		if (origin && env.DB) {
-			const originHost = normalizeDomain(origin);
-			if (originHost) {
-				const sites = await getCachedSites(env.DB as D1Database);
-				isSiteDomain = sites.some((s) => s.domain.toLowerCase() === originHost);
+			try {
+				const originUrl = new URL(origin);
+				const schemeOk = isDev
+					? originUrl.protocol === "https:" || originUrl.protocol === "http:"
+					: originUrl.protocol === "https:";
+				if (schemeOk) {
+					const originHost = normalizeDomain(origin);
+					if (originHost) {
+						const sites = await getCachedSites(env.DB as D1Database);
+						isSiteDomain = sites.some((s) => s.domain.toLowerCase() === originHost);
+					}
+				}
+			} catch {
+				isSiteDomain = false;
 			}
 		}
 
@@ -221,7 +231,7 @@ export const corsAndCsrf = (): MiddlewareHandler => {
 				);
 				c.header(
 					"Access-Control-Allow-Headers",
-					"content-type, x-requested-with",
+					"content-type, x-requested-with, x-888echo-site, x-site-id",
 				);
 				c.header("Access-Control-Max-Age", "86400");
 				c.header("Vary", "Origin");

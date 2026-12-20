@@ -27,6 +27,7 @@ import {
 } from "../lib/session";
 import {
 	ADMIN_ACTIONS,
+	AUDIT_TARGET_KINDS,
 	adminBulkUpdateCommentStatus,
 	adminCommentsByHost,
 	adminGetCommentDetail,
@@ -137,6 +138,7 @@ import { renderAudit, type AuditFilters } from "../admin-ui/pages/audit";
 import { renderCommentDetail } from "../admin-ui/pages/comment-detail";
 import {
 	QUEUE_SHORTCUTS,
+	QUEUE_SHORTCUTS_ZH,
 	renderQueue,
 	type QueueFilters,
 } from "../admin-ui/pages/queue";
@@ -424,11 +426,16 @@ admin.post("/logout", async (c) => {
 	return c.redirect("/admin/login");
 });
 
+const safeAdminReturn = (raw: string | undefined): string => {
+	const v = (raw ?? "").trim();
+	if (v === "/admin" || v.startsWith("/admin/") || v.startsWith("/admin?")) return v;
+	return "/admin";
+};
+
 // Admin locale switcher route: sets 888echo_admin_lang cookie & redirects back
 admin.get("/set-lang", (c) => {
 	const lang = c.req.query("lang") === "en" ? "en" : "zh-Hant";
-	const returnTo = c.req.query("return_to") || "/admin";
-	const safeReturn = returnTo.startsWith("/admin") ? returnTo : "/admin";
+	const safeReturn = safeAdminReturn(c.req.query("return_to"));
 	c.header(
 		"Set-Cookie",
 		`888echo_admin_lang=${lang}; Path=/admin; Max-Age=31536000; SameSite=Lax; HttpOnly`,
@@ -448,7 +455,7 @@ admin.all("/set-site", async (c) => {
 		if (form.site_id !== undefined) siteId = String(form.site_id).trim();
 		if (form.return_to !== undefined) returnTo = String(form.return_to).trim();
 	}
-	const safeReturn = returnTo.startsWith("/admin") ? returnTo : "/admin";
+	const safeReturn = safeAdminReturn(returnTo);
 	if (siteId) {
 		c.header(
 			"Set-Cookie",
@@ -508,9 +515,9 @@ const loadDashboardData = (
 		adminTimeline(db, 30, siteId),
 		adminTopPosts(db, 30, 5, siteId),
 		adminTopCommenters(db, 30, 5, siteId),
-		adminOldestPending(db),
-		adminSpamRate(db, 30),
-		adminCommentsByHost(db),
+		adminOldestPending(db, siteId),
+		adminSpamRate(db, 30, siteId),
+		adminCommentsByHost(db, siteId),
 	]).then(
 		([stats, timeline, topPosts, topCommenters, oldestPending, spamRate, byHost]) => ({
 			stats,
@@ -695,7 +702,7 @@ admin.get("/queue", async (c) => {
 			),
 			user,
 			updateInfo,
-			{ shortcuts: QUEUE_SHORTCUTS },
+			{ shortcuts: isZh ? QUEUE_SHORTCUTS_ZH : QUEUE_SHORTCUTS },
 		),
 	);
 });
@@ -841,15 +848,9 @@ admin.get("/audit", async (c) => {
 		}
 	}
 
-	const validKinds: AuditTargetKind[] = [
-		"comment",
-		"user",
-		"subscription",
-		"system",
-	];
-	const kindFilter: AuditTargetKind | undefined = validKinds.includes(
-		targetKindRaw as AuditTargetKind,
-	)
+	const kindFilter: AuditTargetKind | undefined = (
+		AUDIT_TARGET_KINDS as ReadonlyArray<string>
+	).includes(targetKindRaw)
 		? (targetKindRaw as AuditTargetKind)
 		: undefined;
 	const actionFilter: AdminAction | undefined = (
@@ -1322,16 +1323,24 @@ const isEnvShimActive = (env: Bindings, endpoints: WebhookEndpoint[]): boolean =
 admin.get("/webhooks", async (c) => {
 	const user = await requireAdmin(c);
 	if (user instanceof Response) return user;
-	const updateInfo = await peekCachedLatestVersion(c.env);
+	const [updateInfo, endpoints, sites] = await Promise.all([
+		peekCachedLatestVersion(c.env),
+		listWebhookEndpoints(c.env.DB),
+		getCachedSites(c.env.DB).catch(() => []),
+	]);
 	const isZh = getAdminLocale(c) === "zh-Hant";
-	const endpoints = await listWebhookEndpoints(c.env.DB);
 	return c.html(
 		renderPage(c, 
 			"Webhooks",
-			renderWebhooksList(endpoints, {
-				active: isEnvShimActive(c.env, endpoints),
-				url: c.env.WEBHOOK_URL ?? "",
-			}, isZh),
+			renderWebhooksList(
+				endpoints,
+				{
+					active: isEnvShimActive(c.env, endpoints),
+					url: c.env.WEBHOOK_URL ?? "",
+				},
+				isZh,
+				sites,
+			),
 			user,
 			updateInfo,
 		),
@@ -1342,10 +1351,13 @@ admin.get("/webhooks/new", async (c) => {
 	const user = await requireAdmin(c);
 	if (user instanceof Response) return user;
 	const isZh = getAdminLocale(c) === "zh-Hant";
-	const updateInfo = await peekCachedLatestVersion(c.env);
-	const data: WebhookFormData = { endpoint: null, error: null };
+	const [updateInfo, sites] = await Promise.all([
+		peekCachedLatestVersion(c.env),
+		getCachedSites(c.env.DB).catch(() => []),
+	]);
+	const data: WebhookFormData = { endpoint: null, error: null, sites };
 	return c.html(
-		renderPage(c, "Add webhook", renderWebhookForm(data, isZh), user, updateInfo),
+		renderPage(c, isZh ? "新增 Webhook" : "Add webhook", renderWebhookForm(data, isZh), user, updateInfo),
 	);
 });
 
@@ -1361,10 +1373,13 @@ admin.get("/webhooks/:id", async (c) => {
 		);
 	}
 	const isZh = getAdminLocale(c) === "zh-Hant";
-	const updateInfo = await peekCachedLatestVersion(c.env);
-	const data: WebhookFormData = { endpoint, error: null };
+	const [updateInfo, sites] = await Promise.all([
+		peekCachedLatestVersion(c.env),
+		getCachedSites(c.env.DB).catch(() => []),
+	]);
+	const data: WebhookFormData = { endpoint, error: null, sites };
 	return c.html(
-		renderPage(c, "Edit webhook", renderWebhookForm(data, isZh), user, updateInfo),
+		renderPage(c, isZh ? "編輯 Webhook" : "Edit webhook", renderWebhookForm(data, isZh), user, updateInfo),
 	);
 });
 
@@ -1377,6 +1392,7 @@ type WebhookBody = {
 	events?: unknown;
 	adapter?: unknown;
 	enabled?: unknown;
+	site_id?: unknown;
 };
 
 type WebhookFields = {
@@ -1390,6 +1406,7 @@ type WebhookFields = {
 	events: string[] | null;
 	adapter: WebhookAdapter;
 	enabled: boolean;
+	site_id?: string | null | undefined;
 };
 
 const VALID_EVENTS = [
@@ -1476,9 +1493,19 @@ const parseWebhookBody = (
 
 	const enabled = body.enabled !== false; // default true
 
+	let site_id: string | null | undefined;
+	if (body.site_id === null || body.site_id === "") {
+		site_id = null;
+	} else if (body.site_id !== undefined) {
+		if (typeof body.site_id !== "string") {
+			return { ok: false, error: "site_id_invalid" };
+		}
+		site_id = body.site_id.trim() || null;
+	}
+
 	return {
 		ok: true,
-		fields: { url: body.url, secret, events, adapter, enabled },
+		fields: { url: body.url, secret, events, adapter, enabled, site_id },
 	};
 };
 
@@ -1489,10 +1516,15 @@ admin.post("/api/webhooks", async (c) => {
 	if (!body) return c.json({ error: "invalid_body" }, 400);
 	const parsed = parseWebhookBody(body, c.env);
 	if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+	if (parsed.fields.site_id) {
+		const site = await getSiteById(c.env.DB, parsed.fields.site_id);
+		if (!site) return c.json({ error: "site_not_found" }, 400);
+	}
 	// On create there is nothing to preserve, so "absent" collapses to "unsigned".
 	const created = await createWebhookEndpoint(c.env.DB, {
 		...parsed.fields,
 		secret: parsed.fields.secret ?? null,
+		site_id: parsed.fields.site_id ?? null,
 	});
 	await adminInsertAudit(c.env.DB, {
 		admin_id: user.id,
@@ -1506,6 +1538,7 @@ admin.post("/api/webhooks", async (c) => {
 			enabled: created.enabled,
 			has_secret: created.secret != null,
 			events: created.events,
+			site_id: created.site_id ?? null,
 		},
 	});
 	return c.json({ ok: true, id: created.id });
@@ -1521,6 +1554,10 @@ admin.patch("/api/webhooks/:id", async (c) => {
 	if (!body) return c.json({ error: "invalid_body" }, 400);
 	const parsed = parseWebhookBody(body, c.env);
 	if (!parsed.ok) return c.json({ error: parsed.error }, 400);
+	if (parsed.fields.site_id) {
+		const site = await getSiteById(c.env.DB, parsed.fields.site_id);
+		if (!site) return c.json({ error: "site_not_found" }, 400);
+	}
 	await updateWebhookEndpoint(c.env.DB, id, parsed.fields);
 	await adminInsertAudit(c.env.DB, {
 		admin_id: user.id,
@@ -1541,6 +1578,10 @@ admin.patch("/api/webhooks/:id", async (c) => {
 				parsed.fields.secret !== undefined &&
 				parsed.fields.secret !== existing.secret,
 			events: parsed.fields.events,
+			site_id:
+				parsed.fields.site_id === undefined
+					? (existing.site_id ?? null)
+					: parsed.fields.site_id,
 		},
 	});
 	return c.json({ ok: true, id });
@@ -1558,8 +1599,18 @@ admin.get("/passkeys", async (c) => {
 			.bind(user.id)
 			.all()
 	).results;
+	const isZh = getAdminLocale(c) === "zh-Hant";
 	return c.html(
-		renderPage(c, "Passkeys", renderPasskeysPage(passkeys as any), user, updateInfo),
+		renderPage(
+			c,
+			isZh ? "Passkey 憑證" : "Passkeys",
+			renderPasskeysPage(
+				passkeys as Parameters<typeof renderPasskeysPage>[0],
+				isZh,
+			),
+			user,
+			updateInfo,
+		),
 	);
 });
 
@@ -2372,7 +2423,7 @@ admin.post("/api/comments/:id", async (c) => {
 // Per-post comment freeze/unfreeze. Flips posts.closed; the lazy thread
 // resolver (src/lib/thread.ts) enforces it on the next POST. Mod-gated; the
 // admin middleware already applies the same-origin CSRF check.
-const POST_SLUG_RE = /^[a-zA-Z0-9_\-./]{1,200}$/;
+const POST_SLUG_RE = /^(?:[a-zA-Z0-9_-]{1,64}::)?[a-zA-Z0-9_\-./]{1,200}$/;
 
 admin.post("/api/posts/close", async (c) => {
 	const user = await requireMod(c);

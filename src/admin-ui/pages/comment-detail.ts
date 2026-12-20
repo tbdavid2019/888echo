@@ -288,9 +288,11 @@ export const renderCommentDetail = (
 		: "";
 	const siblingsSection = ip_siblings.length
 		? `<div class="card" x-data="{ open: false }">
-		     <h3 style="cursor:pointer" @click="open = !open">
-		       ${isZh ? `相同 IP 雜湊留言 (${ip_siblings.length})` : `IP-hash siblings (${ip_siblings.length})`}
-		       <span class="muted" x-text="open ? '▼' : '▶'"></span>
+		     <h3>
+		       <button type="button" class="link-heading-btn" :aria-expanded="open" @click="open = !open">
+		         <span>${isZh ? `相同 IP 雜湊留言 (${ip_siblings.length})` : `IP-hash siblings (${ip_siblings.length})`}</span>
+		         <span class="muted" aria-hidden="true" x-text="open ? '▾' : '▸'"></span>
+		       </button>
 		     </h3>
 		     <div x-show="open" x-cloak>
 		       ${ip_siblings.map((s) => commentCard(s, isZh ? "同 IP 雜湊" : "Same IP-hash", isZh)).join("")}
@@ -314,6 +316,7 @@ export const renderCommentDetail = (
 				authorNameExpr: jsLiteral(comment.author_name ?? ""),
 				postTitleExpr: jsLiteral(comment.post_title || comment.post_slug),
 				onPosted: "setTimeout(() => location.reload(), 600);",
+				isZh,
 			})}
 	   </div>`;
 
@@ -336,7 +339,7 @@ export const renderCommentDetail = (
       const toastText = ${
 				isZh
 					? `action === 'pin' ? '已置頂' : action === 'unpin' ? '已取消置頂' : action === 'spam_thread' ? '討論串已標記為垃圾訊息' : action === 'approve' ? '已核准' : action === 'spam' ? '已標記為垃圾訊息' : action === 'delete' ? '已刪除' : action === 'restore' ? '已復原' : action + '已完成'`
-					: `action === 'pin' ? 'Pinned' : action === 'unpin' ? 'Unpinned' : action === 'spam_thread' ? 'Thread marked spam' : action + 'd'`
+					: `action === 'pin' ? 'Pinned' : action === 'unpin' ? 'Unpinned' : action === 'spam_thread' ? 'Thread marked spam' : action === 'spam' ? 'Marked spam' : action + 'd'`
 			};
       this.$dispatch('toast', { text: toastText });
       setTimeout(() => location.reload(), 600);

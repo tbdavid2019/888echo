@@ -2,6 +2,7 @@
  * Sites Management admin page (Multi-Site Architecture).
  */
 import type { SiteWithStats } from "../../db/queries";
+import { LOCALES } from "../../i18n";
 import { escapeHtml, jsLiteral } from "../escape";
 
 export type SitesPageOpts = {
@@ -34,13 +35,20 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
 	const savingText = isZh ? "儲存中..." : "Saving...";
 	const saveBtnText = isZh ? "儲存站台" : "Save Site";
 
+	const localeOptions = Object.entries(LOCALES)
+		.map(
+			([tag, meta]) =>
+				`<option value="${escapeHtml(tag)}">${escapeHtml(meta.endonym)} (${escapeHtml(tag)})</option>`,
+		)
+		.join("\n              ");
+
 	const rows = sites.length
 		? sites
 				.map((s) => {
 					const sJson = escapeHtml(JSON.stringify(s));
 					const anonBadge = s.allow_anonymous
 						? `<span class="pill approved">${isZh ? "允許匿名" : "Anonymous Allowed"}</span>`
-						: `<span class="pill" style="border-color:var(--accent);color:var(--accent)">${isZh ? "僅限登入" : "Login Required"}</span>`;
+						: `<span class="pill admin">${isZh ? "僅限登入" : "Login Required"}</span>`;
 					const autoCloseBadge =
 						s.auto_close_days > 0
 							? `<span class="muted">${s.auto_close_days} ${isZh ? "天後關閉" : "days"}</span>`
@@ -55,7 +63,7 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
     <code style="font-size:0.85rem;color:var(--accent);">${escapeHtml(s.domain)}</code>
   </td>
   <td>
-    <span class="pill" style="font-size:0.75rem;">${escapeHtml(s.default_locale)}</span>
+    <span class="pill">${escapeHtml(s.default_locale)}</span>
   </td>
   <td>${anonBadge}</td>
   <td>${autoCloseBadge}</td>
@@ -64,13 +72,13 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
     <span class="muted" style="font-size:0.85rem;">${s.comment_count} ${isZh ? "則" : "comments"}</span>
   </td>
   <td class="actions">
-    <button type="button" class="btn" style="padding:0.25rem 0.55rem;font-size:0.8rem;" @click="editSite(${sJson})">${isZh ? "編輯" : "Edit"}</button>
-    <button type="button" class="btn bad" style="padding:0.25rem 0.55rem;font-size:0.8rem;margin-left:4px;" @click="deleteSite(${jsLiteral(s.id)}, ${jsLiteral(s.name)})">${isZh ? "刪除" : "Delete"}</button>
+    <button type="button" class="btn" @click="editSite(${sJson})">${isZh ? "編輯" : "Edit"}</button>
+    <button type="button" class="btn btn-danger" @click="deleteSite(${jsLiteral(s.id)}, ${jsLiteral(s.name)})">${isZh ? "刪除" : "Delete"}</button>
   </td>
 </tr>`;
 				})
 				.join("")
-		: `<tr><td colspan="7" class="muted" style="text-align:center;padding:2rem;">${noSitesText}</td></tr>`;
+		: `<tr><td colspan="7" class="muted empty-cell">${noSitesText}</td></tr>`;
 
 	return `
 <div class="card" x-data="{
@@ -125,7 +133,7 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
         allow_anonymous: this.allow_anonymous,
         auto_close_days: parseInt(this.auto_close_days, 10) || 0
       };
-      const url = this.isEditing ? '/admin/api/sites/' + this.siteId : '/admin/api/sites';
+      const url = this.isEditing ? '/admin/api/sites/' + encodeURIComponent(this.siteId) : '/admin/api/sites';
       const method = this.isEditing ? 'PATCH' : 'POST';
       const r = await fetch(url, {
         method,
@@ -134,7 +142,7 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
       });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
-        throw new Error(data.error || (r.status === 409 ? ${jsLiteral(conflictText)} : 'Save failed'));
+        throw new Error(data.message || data.error || (r.status === 409 ? ${jsLiteral(conflictText)} : 'Save failed'));
       }
       this.$dispatch('toast', { text: this.isEditing ? ${jsLiteral(updatedText)} : ${jsLiteral(createdText)} });
       this.modalOpen = false;
@@ -148,35 +156,36 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
   async deleteSite(id, name) {
     if (!confirm(${jsLiteral(confirmPrefix)} + name + ${jsLiteral(confirmSuffix)})) return;
     try {
-      const r = await fetch('/admin/api/sites/' + id, { method: 'DELETE' });
-      if (!r.ok) throw new Error(${jsLiteral(deleteFailText)});
+      const r = await fetch('/admin/api/sites/' + encodeURIComponent(id), { method: 'DELETE' });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.message || data.error || ${jsLiteral(deleteFailText)});
       this.$dispatch('toast', { text: ${jsLiteral(siteDeletedText)} });
       setTimeout(() => location.reload(), 300);
     } catch (err) {
       this.$dispatch('toast', { text: err.message, kind: 'bad' });
     }
   }
-}">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:0.75rem;">
+}" @keydown.escape.window="if (modalOpen && !busy) modalOpen = false">
+  <div class="card-head card-head-wrap">
     <div>
       <h2 style="margin:0;font-size:1.35rem;font-weight:700;">${titleText}</h2>
-      <p class="muted" style="margin:0.35rem 0 0;font-size:0.875rem;">${descText}</p>
+      <p class="muted card-desc">${descText}</p>
     </div>
-    <button type="button" class="btn" style="background:var(--accent);color:var(--accent-fg);font-weight:600;flex-shrink:0;" @click="openAdd()">
+    <button type="button" class="btn btn-primary" style="flex-shrink:0;" @click="openAdd()">
       ${addSiteBtn}
     </button>
   </div>
 
-  <table style="width:100%;border-collapse:collapse;margin-top:1.25rem;">
+  <table>
     <thead>
       <tr>
-        <th style="text-align:left;">${isZh ? "站台名稱" : "Site Name"}</th>
-        <th style="text-align:left;">${isZh ? "主網域 (Domain)" : "Domain"}</th>
-        <th style="text-align:left;">${isZh ? "預設語系" : "Default Locale"}</th>
-        <th style="text-align:left;">${isZh ? "匿名發布" : "Anonymous"}</th>
-        <th style="text-align:left;">${isZh ? "自動關閉" : "Auto Close"}</th>
-        <th style="text-align:left;">${isZh ? "文章 / 留言" : "Posts / Comments"}</th>
-        <th style="text-align:right;">${isZh ? "操作" : "Actions"}</th>
+        <th>${isZh ? "站台名稱" : "Site Name"}</th>
+        <th>${isZh ? "主網域 (Domain)" : "Domain"}</th>
+        <th>${isZh ? "預設語系" : "Default Locale"}</th>
+        <th>${isZh ? "匿名發布" : "Anonymous"}</th>
+        <th>${isZh ? "自動關閉" : "Auto Close"}</th>
+        <th>${isZh ? "文章 / 留言" : "Posts / Comments"}</th>
+        <th>${isZh ? "操作" : "Actions"}</th>
       </tr>
     </thead>
     <tbody>
@@ -185,60 +194,56 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
   </table>
 
   <!-- Site Modal -->
-  <div x-show="modalOpen" x-cloak style="position:fixed;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;z-index:999;">
-    <div @click.away="if (!busy) modalOpen = false" class="card" style="width:100%;max-width:520px;box-shadow:0 10px 25px rgba(0,0,0,0.2);margin:1rem;">
-      <h3 style="margin-top:0;" x-text="isEditing ? ${jsLiteral(editModalHeading)} : ${jsLiteral(addModalHeading)}"></h3>
+  <div x-show="modalOpen" x-cloak class="modal-backdrop">
+    <div @click.away="if (!busy) modalOpen = false" class="card modal-dialog" role="dialog" aria-modal="true" aria-labelledby="site-modal-title">
+      <h3 id="site-modal-title" style="margin-top:0;" x-text="isEditing ? ${jsLiteral(editModalHeading)} : ${jsLiteral(addModalHeading)}"></h3>
       
       <template x-if="error">
-        <div style="background:var(--bad-bg, #fee2e2);color:var(--bad, #b91c1c);padding:0.6rem 0.8rem;border-radius:6px;font-size:0.875rem;margin-bottom:1rem;" x-text="error"></div>
+        <div class="alert-box alert-bad" role="alert" x-text="error"></div>
       </template>
 
       <form @submit.prevent="save()">
         <div style="margin-bottom:1rem;">
-          <label style="display:block;font-size:0.875rem;font-weight:600;margin-bottom:0.35rem;">
+          <label class="form-label" for="site-domain">
             ${isZh ? "站台主網域 (Domain)" : "Domain"} <span style="color:var(--bad);">*</span>
           </label>
-          <input type="text" x-model="domain" placeholder="news.example.com" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;" required>
-          <small class="muted" style="font-size:0.75rem;display:block;margin-top:0.25rem;">
+          <input id="site-domain" type="text" class="form-control" x-model="domain" placeholder="news.example.com" required>
+          <small class="muted form-hint">
             ${isZh ? "僅輸入主機名稱即可（例如 news.david888.com），免輸 http:// 或路徑。" : "Enter hostname only (e.g. news.example.com) without protocol or path."}
           </small>
         </div>
 
         <div style="margin-bottom:1rem;">
-          <label style="display:block;font-size:0.875rem;font-weight:600;margin-bottom:0.35rem;">
+          <label class="form-label" for="site-name">
             ${isZh ? "站台名稱" : "Site Name"} <span style="color:var(--bad);">*</span>
           </label>
-          <input type="text" x-model="name" placeholder="${isZh ? "888 快訊" : "My Tech Blog"}" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;" required>
+          <input id="site-name" type="text" class="form-control" x-model="name" placeholder="${isZh ? "888 快訊" : "My Tech Blog"}" required>
         </div>
 
         <div style="margin-bottom:1rem;">
-          <label style="display:block;font-size:0.875rem;font-weight:600;margin-bottom:0.35rem;">
+          <label class="form-label" for="site-description">
             ${isZh ? "站台描述 (選填)" : "Description (Optional)"}
           </label>
-          <input type="text" x-model="description" placeholder="${isZh ? "官方新聞與即時動態" : "Main company blog"}" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;">
+          <input id="site-description" type="text" class="form-control" x-model="description" placeholder="${isZh ? "官方新聞與即時動態" : "Main company blog"}">
         </div>
 
         <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));gap:1rem;margin-bottom:1rem;">
           <div>
-            <label style="display:block;font-size:0.875rem;font-weight:600;margin-bottom:0.35rem;">
+            <label class="form-label" for="site-locale">
               ${isZh ? "預設語系" : "Default Locale"}
             </label>
-            <select x-model="default_locale" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;">
+            <select id="site-locale" class="form-control" x-model="default_locale">
               <option value="auto">${isZh ? "自動偵測（依瀏覽器 / 全域設定）(auto)" : "Auto (Browser / Global Default)"}</option>
-              <option value="zh-Hant">繁體中文 (zh-Hant)</option>
-              <option value="en">English (en)</option>
-              <option value="ja">日本語 (ja)</option>
-              <option value="de">Deutsch (de)</option>
-              <option value="fr">Français (fr)</option>
+              ${localeOptions}
             </select>
           </div>
 
           <div>
-            <label style="display:block;font-size:0.875rem;font-weight:600;margin-bottom:0.35rem;">
+            <label class="form-label" for="site-auto-close">
               ${isZh ? "自動關閉討論 (天)" : "Auto Close Days"}
             </label>
-            <input type="number" min="0" x-model="auto_close_days" placeholder="0" style="width:100%;padding:0.5rem 0.65rem;border:1px solid var(--border);border-radius:6px;font-size:0.9rem;">
-            <small class="muted" style="font-size:0.75rem;display:block;margin-top:0.25rem;">${isZh ? "0 代表依據全域設定" : "0 = use global default"}</small>
+            <input id="site-auto-close" type="number" min="0" class="form-control" x-model="auto_close_days" placeholder="0">
+            <small class="muted form-hint">${isZh ? "0 代表依據全域設定" : "0 = use global default"}</small>
           </div>
         </div>
 
@@ -251,7 +256,7 @@ export const renderSitesPage = (opts: SitesPageOpts): string => {
 
         <div style="display:flex;justify-content:flex-end;gap:0.75rem;">
           <button type="button" class="btn" :disabled="busy" @click="modalOpen = false">${isZh ? "取消" : "Cancel"}</button>
-          <button type="submit" class="btn" style="background:var(--accent);color:var(--accent-fg);font-weight:600;" :disabled="busy" x-text="busy ? ${jsLiteral(savingText)} : ${jsLiteral(saveBtnText)}"></button>
+          <button type="submit" class="btn btn-primary" :disabled="busy" x-text="busy ? ${jsLiteral(savingText)} : ${jsLiteral(saveBtnText)}"></button>
         </div>
       </form>
     </div>

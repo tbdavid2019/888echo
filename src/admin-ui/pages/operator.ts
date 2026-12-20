@@ -4,6 +4,7 @@ import { MIN_RETENTION_DAYS } from "../../db/ip-retention";
 import type { AuditRetentionStats } from "../../db/audit-retention";
 import { MIN_AUDIT_RETENTION_DAYS } from "../../db/audit-retention";
 import { MAX_IMPORT_BYTES } from "../../lib/import/core";
+import { jsLiteral } from "../escape";
 
 export type OperatorData = {
 	rerender: RerenderStats;
@@ -72,7 +73,7 @@ const retentionCard = (r: RetentionStats, isZh: boolean = false): string => {
   error: null,
   step(first) {
     if (this.busy) return;
-    if (first &amp;&amp; !confirm('${confirmMsg}')) return;
+    if (first &amp;&amp; !confirm(${jsLiteral(confirmMsg)})) return;
     this.busy = true; this.error = null;
     return fetch('/admin/api/ops/ip-retention', {
       method: 'POST',
@@ -151,7 +152,7 @@ const auditRetentionCard = (r: AuditRetentionStats, isZh: boolean = false): stri
   error: null,
   step(first) {
     if (this.busy) return;
-    if (first &amp;&amp; !confirm('${confirmAuditMsg}')) return;
+    if (first &amp;&amp; !confirm(${jsLiteral(confirmAuditMsg)})) return;
     this.busy = true; this.error = null;
     return fetch('/admin/api/ops/audit-retention', {
       method: 'POST',
@@ -346,7 +347,7 @@ ${seedCard}
   async run(file) {
     if (!file) return;
     if (file.size > ${MAX_IMPORT_BYTES}) {
-      this.error = 'file too large (max ${MAX_IMPORT_MB} MB)';
+      this.error = ${jsLiteral(isZh ? `檔案過大（上限 ${MAX_IMPORT_MB} MB）` : `file too large (max ${MAX_IMPORT_MB} MB)`)};
       return;
     }
     this.busy = true; this.error = null; this.result = null;
@@ -369,10 +370,10 @@ ${seedCard}
         body,
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'import failed');
+      if (!r.ok) throw new Error(j.error || ${jsLiteral(isZh ? "匯入失敗" : "import failed")});
       this.result = j;
     } catch (e) {
-      this.error = e.message || 'import failed';
+      this.error = e.message || ${jsLiteral(isZh ? "匯入失敗" : "import failed")};
     } finally {
       this.busy = false;
     }

@@ -5,6 +5,7 @@ import {
 	derToP1363,
 	generateChallenge,
 	verifyPasskeyAssertion,
+	verifyPasskeyRegistration,
 } from "../src/lib/passkey";
 
 describe("passkey crypto utilities", () => {
@@ -61,6 +62,69 @@ describe("passkey crypto utilities", () => {
 		const converted = derToP1363(der);
 		expect(converted.length).toBe(64);
 		expect(Array.from(converted)).toEqual(Array.from(p1363));
+	});
+
+	it("rejects malformed or oversized DER signatures", () => {
+		expect(() => derToP1363(new Uint8Array([0x30, 0x02]))).toThrow();
+		expect(() =>
+			derToP1363(
+				new Uint8Array([
+					0x30, 0x26, 0x02, 0x22, ...new Uint8Array(34).fill(1), 0x02, 0x01, 0x01,
+				]),
+			),
+		).toThrow();
+	});
+
+	it("verifies passkey registration clientDataJSON and SPKI key", async () => {
+		const keyPair = (await crypto.subtle.generateKey(
+			{ name: "ECDSA", namedCurve: "P-256" },
+			true,
+			["sign", "verify"],
+		)) as CryptoKeyPair;
+		const spki = new Uint8Array(
+			(await crypto.subtle.exportKey("spki", keyPair.publicKey)) as ArrayBuffer,
+		);
+		const challenge = generateChallenge();
+		const origin = "https://echo.example.com";
+		const clientData = (override: Record<string, unknown> = {}) =>
+			bytesToBase64Url(
+				new TextEncoder().encode(
+					JSON.stringify({ type: "webauthn.create", challenge, origin, ...override }),
+				),
+			);
+
+		expect(
+			(
+				await verifyPasskeyRegistration({
+					publicKeySpkiBase64: bytesToBase64Url(spki),
+					clientDataJsonBase64: clientData(),
+					expectedChallenge: challenge,
+					expectedOrigin: origin,
+				})
+			).ok,
+		).toBe(true);
+
+		expect(
+			(
+				await verifyPasskeyRegistration({
+					publicKeySpkiBase64: bytesToBase64Url(spki),
+					clientDataJsonBase64: clientData({ origin: "https://evil.example" }),
+					expectedChallenge: challenge,
+					expectedOrigin: origin,
+				})
+			).ok,
+		).toBe(false);
+
+		expect(
+			(
+				await verifyPasskeyRegistration({
+					publicKeySpkiBase64: bytesToBase64Url(spki),
+					clientDataJsonBase64: clientData({ type: "webauthn.get" }),
+					expectedChallenge: challenge,
+					expectedOrigin: origin,
+				})
+			).ok,
+		).toBe(false);
 	});
 
 	it("verifies a full simulated passkey assertion", async () => {

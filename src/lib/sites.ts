@@ -32,14 +32,17 @@ export const getCachedSites = async (db: D1Database): Promise<Site[]> => {
 	if (entry && entryCounter === cacheBustCounter && now - entry.at < SITES_MEMO_TTL_MS) {
 		return entry.sites;
 	}
-	if (entry?.inFlight) {
+	if (entry?.inFlight && entryCounter === cacheBustCounter) {
 		return entry.inFlight;
 	}
 
+	const reqCounter = cacheBustCounter;
 	const inFlight = listSites(db)
 		.then((sites) => {
-			sitesMemo.set(db, { at: Date.now(), sites });
-			entryBustCounters.set(db, cacheBustCounter);
+			if (reqCounter === cacheBustCounter) {
+				sitesMemo.set(db, { at: Date.now(), sites });
+				entryBustCounters.set(db, reqCounter);
+			}
 			return sites;
 		})
 		.catch((_err) => {
@@ -53,10 +56,11 @@ export const getCachedSites = async (db: D1Database): Promise<Site[]> => {
 			}
 		});
 
-	if (entry) {
+	if (entry && entryCounter === reqCounter) {
 		entry.inFlight = inFlight;
 	} else {
 		sitesMemo.set(db, { at: 0, sites: [], inFlight });
+		entryBustCounters.set(db, reqCounter);
 	}
 	return inFlight;
 };

@@ -97,11 +97,6 @@
       "addedIn": "1.17.0"
     },
     {
-      "name": "OPENAI_API_KEY",
-      "required": false,
-      "addedIn": "2.40.1"
-    },
-    {
       "name": "AKISMET_API_KEY",
       "required": false,
       "addedIn": "1.1.1"
@@ -220,21 +215,6 @@
       "name": "SPAM_PROVIDER",
       "required": false,
       "addedIn": "1.1.1"
-    },
-    {
-      "name": "CLEF_PRIMARY_URL",
-      "required": false,
-      "addedIn": "2.40.1"
-    },
-    {
-      "name": "CLEF_FALLBACK_URL",
-      "required": false,
-      "addedIn": "2.40.1"
-    },
-    {
-      "name": "OPENAI_DECISION_MODEL",
-      "required": false,
-      "addedIn": "2.40.1"
     },
     {
       "name": "SPAM_BLOCKLIST",

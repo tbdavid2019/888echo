@@ -95,7 +95,7 @@ export const moderatorNotes = (o: ModeratorNotesOptions): string => {
   remove(id) {
     if (this.busy || !confirm(${jsLiteral(isZh ? "確定要刪除此筆記？" : "Delete this note?")})) return;
     this.busy = true;
-    return fetch('/admin/api/notes/' + id, { method: 'DELETE' }).then(r => {
+    return fetch('/admin/api/notes/' + encodeURIComponent(id), { method: 'DELETE' }).then(r => {
       if (!r.ok) throw new Error('${isZh ? "無法刪除筆記: " : "Could not delete the note: "}' + r.status);
       this.$dispatch('toast', { text: '${isZh ? "筆記已刪除" : "Note deleted"}' });
       setTimeout(() => location.reload(), 600);

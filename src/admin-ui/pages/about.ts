@@ -51,7 +51,7 @@ export const renderAbout = (releases: ReleaseSummary[] | null, isZh: boolean = f
     <li><a href="${REPO_URL}" target="_blank" rel="noopener">${isZh ? "GitHub 原始碼倉庫" : "Repository on GitHub"}</a></li>
     <li><a href="${REPO_URL}/releases" target="_blank" rel="noopener">${isZh ? "所有版本發布" : "All releases"}</a></li>
     <li><a href="${REPO_URL}/issues" target="_blank" rel="noopener">${isZh ? "問題回報與建議" : "Report an issue"}</a></li>
-    <li><a href="${REPO_URL}/blob/main/README.zh-Hant.md" target="_blank" rel="noopener">${isZh ? "繁體中文說明文件 (README.zh-Hant.md)" : "README"}</a></li>
+    <li><a href="${REPO_URL}/blob/main/${isZh ? "README.zh-Hant.md" : "README.md"}" target="_blank" rel="noopener">${isZh ? "繁體中文說明文件 (README.zh-Hant.md)" : "README"}</a></li>
     <li><a href="/AGENTS.md" target="_blank" rel="noopener">${isZh ? "AI 整合指南 (AGENTS.md)" : "AGENTS.md (AI integration)"}</a></li>
     <li><a href="${REPO_URL}/blob/main/AGENTS-OPERATE.md" target="_blank" rel="noopener">${isZh ? "系統維護與運維手冊 (AGENTS-OPERATE.md)" : "AGENTS-OPERATE.md (operations)"}</a></li>
   </ul>

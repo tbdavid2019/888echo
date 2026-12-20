@@ -418,11 +418,7 @@ const evaluateSpam = async (
 		}, numbers.spam_ai_threshold);
 		if (classifierVerdict) {
 			const source: SpamVerdictSource =
-				env.SPAM_PROVIDER === "akismet"
-					? "akismet"
-					: env.SPAM_PROVIDER === "decision" || env.SPAM_PROVIDER === "clef"
-					? "decision"
-					: "workers-ai";
+				env.SPAM_PROVIDER === "akismet" ? "akismet" : "workers-ai";
 			verdicts.push({
 				source,
 				verdict: classifierVerdict.spam ? "spam" : "ham",

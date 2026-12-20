@@ -7,23 +7,23 @@
 
 [English](README.md) | **繁體中文**
 
-**888echo** 是一款基於 Cloudflare 邊緣技術（Workers + D1 + KV + Turnstile）構建的高效能、主權自託管留言與社群討論系統。它是 888 開源生態體系（`888echo`、`888box`、`888a2a`、`888quant`）的核心組件。具備 100% 自託管特質、零追蹤代碼（Tracker-free）、無單則留言費用，所有討論資料完整留存在您自己的 Cloudflare 帳戶中。
+**888echo** 是一款基於 Cloudflare 邊緣技術（Workers + D1 + KV + Turnstile）構建的自託管留言與討論系統。它是 888 開源生態體系（`888echo`、`888box`、`888a2a`、`888quant`）的核心組件。零追蹤代碼（Tracker-free）、無單則留言費用，所有討論資料完整留存在您自己的 Cloudflare 帳戶中。
 
-享有自託管的主權，卻完全告別繁瑣的運維負擔：**無需維護 Docker 容器、無需管理 VPS 主機、無需處理資料庫伺服器**。系統享有零作業系統補丁、零停機焦慮、自動化 TLS 憑證更新，且 Cloudflare D1 自動提供 SQLite 存儲的精準時間點備份。
+無需維護 Docker 容器、VPS 主機或資料庫伺服器，無需手動更新作業系統補丁或 TLS 憑證，且 Cloudflare D1 提供 SQLite 存儲的自動時間點備份。
 
 ---
 
 ## 🌟 核心特色
 
 - **🌐 系統級多站台架構（Multi-Site Architecture）**：單一 Worker 實例即可集中託管與管理多個獨立網站、網域與子網域（如官方部落格、新聞站、播客電台、技術文件等）。各站台享有獨立文章 Slug 命名空間、D1 資料庫快取的動態 CORS 與 Origin 白名單授權、站台級專屬設定（匿名發文開關、討論串自動關閉天數、預設語言），並在後台側邊欄提供全局站台切換器。
-- **💬 強大且優雅的樹狀討論串**：原生支援 Markdown 語法、12 種自選 Emoji 表情回應、可配置的編輯與刪除時限、最新 / 最早 / 最熱門排序即時切換。
-- **🔐 零信任免密碼安全登入**：管理後台（`/admin/login`）原生支援 WebAuthn / Passkey（Touch ID、Face ID、安全金鑰硬體認證）及電子郵件 6 位數 OTP 一次性驗證碼登入，杜絕傳統密碼撞庫與洩漏風險。
+- **💬 樹狀討論串**：原生支援 Markdown 語法、12 種自選 Emoji 表情回應、可配置的編輯與刪除時限、最新 / 最早 / 最熱門排序即時切換。
+- **🔐 免密碼安全登入**：管理後台（`/admin/login`）原生支援 WebAuthn / Passkey（Touch ID、Face ID、安全金鑰硬體認證）及電子郵件 6 位數 OTP 一次性驗證碼登入，杜絕傳統密碼撞庫與洩漏風險。
 - **👥 多元第三方登入與訪客留言**：支援 GitHub、Google、Facebook、X (Twitter)、Discord 等 OAuth 第三方帳號登入，亦支援由 Cloudflare Turnstile 人機驗證與頻率限制保護的訪客匿名留言。
-- **🎨 Shadow DOM 零污染嵌入元件**：Gzip 壓縮後小於 30 KB，零外部執行時期依賴；透過 CSS Custom Properties 即可輕鬆換膚，樣式與宿主網站 100% 隔離，互不干擾。
+- **🎨 Shadow DOM 嵌入元件**：Gzip 壓縮後小於 30 KB，零外部執行時期依賴；降低與宿主網站的樣式互相干擾，並支援透過 CSS 自訂屬性覆寫主題。
 - **🏷️ 雙容器向下相容**：嵌入容器支援全新 `<div id="888echo">`，同時 100% 向下相容既有 `<div id="garrul">`。
-- **🛡️ 縱深防禦反垃圾架構（Anti-Spam）**：Turnstile 邊緣人機驗證、發文表單時間戳記防偽簽章、邊緣滑動窗口速率限制、嚴苛的 HTML Sanitizer，以及支援萬用字元與邊界的自訂敏感詞詞庫。
-- **🔔 即時通知與自動推播**：整合雙備份 Discord Webhook、Slack、Telegram 運維管理員機器人（支援直接在手機上透過行內按鈕進行審核、封鎖或刪除），以及電子郵件討論串訂閱通知。
-- **📦 主流留言系統無縫遷移**：內建 Disqus、Remark42、Comentario、isso、Cusdis 等匯入工具，可直接上傳匯出檔快速導入所有歷史文章、留言與作者資料。
+- **🛡️ 縱深防禦反垃圾架構（Anti-Spam）**：Turnstile 邊緣人機驗證、發文表單時間戳記防偽簽章、邊緣滑動窗口速率限制、嚴格的 HTML 消毒器（Sanitizer），以及支援萬用字元與邊界的自訂敏感詞詞庫。
+- **🔔 即時通知與自動推播**：整合 Discord Webhook、Slack、Telegram 運維管理員機器人（支援直接在手機上透過行內按鈕進行審核、封鎖或刪除），以及電子郵件討論串訂閱通知。
+- **📦 主流留言系統遷移**：支援 Disqus、Remark42、Comentario 直接上傳匯出檔匯入；isso 與 Cusdis 需先以 `npm run dump-isso` / `npm run dump-cusdis` 匯出 SQLite JSON 後再匯入。詳見 [`docs/importing.md`](docs/importing.md)。
 - **⚡ 一鍵部署與升級**：執行 `npm run setup` 即可全自動完成資源配置、秘密金鑰綁定、網域設定、資料庫遷移與健康檢查。
 
 ---
@@ -56,7 +56,7 @@
 ### 🛡️ 審核佇列（Moderation Queue）
 ![888echo 審核佇列](docs/screenshots/admin-queue-pending.png)
 
-*審計級多維審核流 — 待審批次放行、垃圾留言隔離、被檢舉留言排查與行內快捷操作。*
+*審核佇列 — 待審批次放行、垃圾留言隔離、被檢舉留言排查與行內快捷操作。*
 
 <br>
 
@@ -67,10 +67,10 @@
 
 <br>
 
-### 🔐 零信任 Passkey 生物辨識登入門戶（Zero-Trust Login）
-![888echo 零信任 Passkey 登入門戶](docs/screenshots/admin-login.png)
+### 🔐 Passkey 與 Email 驗證碼登入門戶
+![888echo Passkey 登入門戶](docs/screenshots/admin-login.png)
 
-*免密碼安全認證 — 支援 Touch ID、Face ID、Windows Hello 硬體金鑰與 Email 2FA OTP 雙因素防護。*
+*免密碼認證 — 支援 Touch ID、Face ID、Windows Hello 安全金鑰與 Email OTP 一次性驗證碼。*
 
 </div>
 
@@ -97,7 +97,7 @@
 
 ## 🚀 快速安裝與部署
 
-生產環境初次部署僅需約 15 分鐘，後續升級只需執行 `npm run upgrade`：
+生產環境初次部署約需 20–30 分鐘，後續升級只需執行 `npm run upgrade`：
 
 ### 1. 免帳戶本機即時預覽（開發模式）
 專案內建預先配置的 `.dev.vars.example`（含 Turnstile 開發測試金鑰），無需 Cloudflare 帳戶即可立即在本機運行：
@@ -148,7 +148,7 @@ npm run dev               # 啟動本機伺服器：http://localhost:8787
 | `data-lang` | 否 | 強制指定留言框語系（如 `zh-Hant`、`en`、`ja` 等）。預設會跟隨站台設定或宿主頁面。 |
 | `data-mode` | 否 | 設為 `reactions` 時，只會載入頁面級的表情反應列，不載入留言討論串。 |
 
-各前端框架整合範本（Astro, Hugo, Next.js, Jekyll, WordPress, 純 HTML）：請參閱 [`examples/README.md`](examples/README.md)。
+各前端框架整合範本（Astro、Hugo、Jekyll、WordPress、純 HTML、iframe、延遲載入）：請參閱 [`examples/README.md`](examples/README.md)。
 
 ---
 
@@ -168,8 +168,8 @@ npm run dev               # 啟動本機伺服器：http://localhost:8787
 888echo 堅守隱私第一（Privacy-First）原則：
 - **零分析與追蹤代碼**：絕無 Google Analytics、無 Facebook Pixel、無第三方追蹤廣告，亦不載入 Gravatar。
 - **嚴格雜湊防護**：讀者 IP 位址以 HMAC-SHA-256 加鹽雜湊保存，系統永遠不記錄讀者的原始真實 IP。
-- **單一嚴格 Cookie**：僅使用一個標記有 `SameSite=None; Secure; Partitioned; HttpOnly` 的必要認證 Cookie。
-- **GDPR / CCPA 相容性工具**：管理後台支援單一使用者個資完整匯出與一鍵徹底抹除（Right to be forgotten）。合規範本請參見 [`docs/compliance/`](docs/compliance/)。
+- **單一必要 Cookie**：僅使用一個標記有 `SameSite=None; Secure; Partitioned; HttpOnly` 的必要認證 Cookie。
+- **GDPR / CCPA 合規輔助工具**：管理後台支援單一使用者個資匯出與抹除（Right to be forgotten）。合規範本請參見 [`docs/compliance/`](docs/compliance/)。
 
 ---
 
@@ -181,4 +181,4 @@ npm run dev               # 啟動本機伺服器：http://localhost:8787
 
 ## 📄 授權條款
 
-採用 **GNU Affero General Public License v3.0 (AGPL-3.0)** 開源授權。詳見 [LICENSE](LICENSE) 與 [NOTICE](NOTICE)。
+採用 **GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later)** 開源授權。詳見 [LICENSE](LICENSE) 與 [NOTICE](NOTICE)。

@@ -140,7 +140,7 @@ const embedCard = (env: Bindings, isZh: boolean = false): string => {
   </div>
   <p class="muted">${isZh ? "將此代碼貼在希望顯示留言的地方。並將 <code>data-slug</code> 設定為每篇頁面的固定識別代碼。" : "Paste this where comments should appear. Set <code>data-slug</code> to a stable per-page id."}</p>
   <pre class="embed-snippet" x-ref="embed"><code>${snippet}</code></pre>
-  <p class="muted">${isZh ? '想要客製化外觀？請參閱 <a href="https://github.com/tbdavid2019/Garrul/blob/main/docs/THEMING.md" target="_blank" rel="noopener">樣式自訂文件</a>。' : 'Want a different look? The <a href="https://garrul.com/theme" target="_blank" rel="noopener">theme builder</a> previews presets and colors on the real widget and hands you the snippet to paste next to this one.'}</p>
+  <p class="muted">${isZh ? '想要客製化外觀？請參閱 <a href="https://github.com/tbdavid2019/888echo/blob/main/docs/THEMING.md" target="_blank" rel="noopener">樣式自訂文件</a>。' : 'Want a different look? See the <a href="https://github.com/tbdavid2019/888echo/blob/main/docs/THEMING.md" target="_blank" rel="noopener">theming guide</a> for presets and CSS variables.'}</p>
 </div>`;
 };
 

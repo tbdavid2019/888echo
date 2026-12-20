@@ -3310,16 +3310,19 @@ export const listStaleRendererComments = async (
 // detail-page rollups, subscriptions admin. Backed by migration 0004.
 // ---------------------------------------------------------------------------
 
-export type AuditTargetKind =
-	| "comment"
-	| "user"
-	| "subscription"
-	| "webhook"
-	| "saved_reply"
-	| "post"
-	| "passkey"
-	| "system"
-	| "site";
+export const AUDIT_TARGET_KINDS = [
+	"comment",
+	"user",
+	"subscription",
+	"webhook",
+	"saved_reply",
+	"post",
+	"passkey",
+	"system",
+	"site",
+] as const;
+
+export type AuditTargetKind = (typeof AUDIT_TARGET_KINDS)[number];
 
 export const ADMIN_ACTIONS = [
 	"approve",
@@ -3582,7 +3585,7 @@ export const adminLatestAuditByTarget = async (
 // Spam verdicts
 // ---------------------------------------------------------------------------
 
-export type SpamVerdictSource = "akismet" | "workers-ai" | "decision" | "heuristics";
+export type SpamVerdictSource = "akismet" | "workers-ai" | "heuristics";
 export type SpamVerdictValue = "spam" | "ham" | "uncertain";
 
 export type SpamVerdictRow = {
@@ -3828,15 +3831,25 @@ export const adminTopCommenters = async (
 
 export const adminOldestPending = async (
 	db: D1Database,
+	siteId?: string | null,
 ): Promise<{ id: string; created_at: number } | null> => {
-	const row = await db
-		.prepare(
-			`SELECT id, created_at FROM comments
-			  WHERE status = 'pending'
-			  ORDER BY created_at ASC
-			  LIMIT 1`,
-		)
-		.first<{ id: string; created_at: number }>();
+	const stmt = siteId
+		? db
+				.prepare(
+					`SELECT c.id, c.created_at FROM comments c
+					   JOIN posts p ON p.slug = c.post_slug
+					  WHERE c.status = 'pending' AND p.site_id = ?
+					  ORDER BY c.created_at ASC
+					  LIMIT 1`,
+				)
+				.bind(siteId)
+		: db.prepare(
+				`SELECT id, created_at FROM comments
+				  WHERE status = 'pending'
+				  ORDER BY created_at ASC
+				  LIMIT 1`,
+			);
+	const row = await stmt.first<{ id: string; created_at: number }>();
 	return row ?? null;
 };
 
@@ -3849,17 +3862,33 @@ export type CommentsByHostRow = {
 
 export const adminCommentsByHost = async (
 	db: D1Database,
+	siteId?: string | null,
 ): Promise<CommentsByHostRow[]> => {
-	const sql = `
-		SELECT ${hostExpr("p.url")} AS host,
-		       COUNT(*)                                          AS total,
-		       SUM(CASE WHEN c.status = 'pending' THEN 1 ELSE 0 END) AS pending,
-		       SUM(CASE WHEN c.status = 'spam'    THEN 1 ELSE 0 END) AS spam
-		  FROM comments c
-		  LEFT JOIN posts p ON p.slug = c.post_slug
-		 GROUP BY host
-		 ORDER BY total DESC, host ASC`;
-	const result = await db.prepare(sql).all<CommentsByHostRow>();
+	const stmt = siteId
+		? db
+				.prepare(
+					`SELECT ${hostExpr("p.url")} AS host,
+					        COUNT(*)                                          AS total,
+					        SUM(CASE WHEN c.status = 'pending' THEN 1 ELSE 0 END) AS pending,
+					        SUM(CASE WHEN c.status = 'spam'    THEN 1 ELSE 0 END) AS spam
+					   FROM comments c
+					   JOIN posts p ON p.slug = c.post_slug
+					  WHERE p.site_id = ?
+					  GROUP BY host
+					  ORDER BY total DESC, host ASC`,
+				)
+				.bind(siteId)
+		: db.prepare(
+				`SELECT ${hostExpr("p.url")} AS host,
+				        COUNT(*)                                          AS total,
+				        SUM(CASE WHEN c.status = 'pending' THEN 1 ELSE 0 END) AS pending,
+				        SUM(CASE WHEN c.status = 'spam'    THEN 1 ELSE 0 END) AS spam
+				   FROM comments c
+				   LEFT JOIN posts p ON p.slug = c.post_slug
+				  GROUP BY host
+				  ORDER BY total DESC, host ASC`,
+			);
+	const result = await stmt.all<CommentsByHostRow>();
 	return result.results ?? [];
 };
 
@@ -3868,17 +3897,28 @@ export type SpamRate = { total: number; spam: number };
 export const adminSpamRate = async (
 	db: D1Database,
 	days: number,
+	siteId?: string | null,
 ): Promise<SpamRate> => {
 	const from = Date.now() - days * 24 * 3600 * 1000;
-	const row = await db
-		.prepare(
-			`SELECT COUNT(*) AS total,
-			        SUM(CASE WHEN status = 'spam' THEN 1 ELSE 0 END) AS spam
-			   FROM comments
-			  WHERE created_at >= ?`,
-		)
-		.bind(from)
-		.first<{ total: number; spam: number | null }>();
+	const stmt = siteId
+		? db
+				.prepare(
+					`SELECT COUNT(*) AS total,
+					        SUM(CASE WHEN c.status = 'spam' THEN 1 ELSE 0 END) AS spam
+					   FROM comments c
+					   JOIN posts p ON p.slug = c.post_slug
+					  WHERE c.created_at >= ? AND p.site_id = ?`,
+				)
+				.bind(from, siteId)
+		: db
+				.prepare(
+					`SELECT COUNT(*) AS total,
+					        SUM(CASE WHEN status = 'spam' THEN 1 ELSE 0 END) AS spam
+					   FROM comments
+					  WHERE created_at >= ?`,
+				)
+				.bind(from);
+	const row = await stmt.first<{ total: number; spam: number | null }>();
 	return { total: row?.total ?? 0, spam: row?.spam ?? 0 };
 };
 

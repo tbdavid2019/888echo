@@ -298,7 +298,8 @@ describe("route wiring", () => {
 		expect(missing).toEqual([]);
 		// Guards the guard: a regex that stopped matching would otherwise pass
 		// vacuously and this test would quietly stop protecting anything.
-		expect(found).toBe(14);
+		// (14 public/widget routes + 4 admin login passkey/OTP routes = 18)
+		expect(found).toBe(18);
 	});
 });
 

@@ -7,12 +7,12 @@
 
 **English** | [繁體中文](README.zh-Hant.md)
 
-**888echo** is a high-performance, sovereign edge comment & discussion engine built on Cloudflare
+**888echo** is a self-hosted comment and discussion engine built on Cloudflare
 Workers + D1 + KV + Turnstile. A core pillar of the 888 ecosystem (`888echo`, `888box`, `888a2a`, `888quant`).
 Self-hosted, tracker-free, zero per-comment cost, and your data stays 100% in your own Cloudflare account.
 
 Self-hosted, but without the operational friction: **no Docker containers, no VPS, and
-no database server maintenance**. Zero OS patching, zero downtime worries, no manual TLS renewals,
+no database server maintenance**. No OS patching or manual TLS renewals,
 and Cloudflare maintains automatic point-in-time backups of D1 SQLite storage.
 
 - **System-Level Multi-Site Architecture**: Serve multiple distinct websites, domains, and subdomains
@@ -21,7 +21,7 @@ and Cloudflare maintains automatic point-in-time backups of D1 SQLite storage.
   site-filtering switcher in the Admin Console.
 - **Threaded comments**: Markdown formatting, emoji reactions, edit/delete window, and
   chronological / top-voted sort readers can switch
-- **Zero-Trust Admin Login**: Passkey (WebAuthn / Touch ID / Face ID) passwordless authentication,
+- **Passkey & Email OTP Admin Login**: Passkey (WebAuthn / Touch ID / Face ID) passwordless authentication,
   plus Email 6-digit OTP verification codes at `/admin/login`
 - **OAuth & Anonymous Posting**: Sign in with GitHub, Google, Facebook, X, or Discord, or post
   anonymously protected by Cloudflare Turnstile & rate limiting
@@ -99,7 +99,7 @@ Every doc in the repo, grouped by task:
 ### 🛡️ Moderation Queue
 ![888echo Moderation queue listing pending comments with author, body, metadata and per-row actions](docs/screenshots/admin-queue-pending.png)
 
-*Audit-grade moderation queue — pending/spam classification, batch approvals, reader reports.*
+*Moderation queue — pending/spam classification, batch approvals, reader reports.*
 
 <br>
 
@@ -110,10 +110,10 @@ Every doc in the repo, grouped by task:
 
 <br>
 
-### 🔐 Zero-Trust Passkey Login Portal
-![888echo Zero-Trust Passkey Login Portal](docs/screenshots/admin-login.png)
+### 🔐 Passkey & Email OTP Login Portal
+![888echo Passkey Login Portal](docs/screenshots/admin-login.png)
 
-*Passwordless authentication with Touch ID, Face ID, Windows Hello, and Email 2FA OTP codes.*
+*Passwordless authentication with Touch ID, Face ID, Windows Hello, and Email OTP verification codes.*
 
 </div>
 
@@ -136,7 +136,7 @@ account; everything else is an outside service. Component-by-component notes:
 
 ## Install
 
-Deploying to production takes ~20 minutes the first time, and then
+Deploying to production takes ~20–30 minutes the first time, and then
 `npm run upgrade` per release: one command with a `--dry-run` that prints
 its plan before touching anything. That is the whole maintenance story;
 there is no OS to patch and no service to restart.
@@ -289,4 +289,4 @@ layout are documented in [`CLAUDE.md`](CLAUDE.md).
 
 ## License
 
-GNU Affero General Public License v3.0 (AGPL-3.0). See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later). See [LICENSE](LICENSE) and [NOTICE](NOTICE).

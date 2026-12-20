@@ -1113,7 +1113,7 @@ describe("queue keyboard shortcuts", () => {
 	it("confirms before delete but not before approve or spam", () => {
 		const html = renderQueue([makeComment()], emptyQueueFilters, null);
 		expect(html).toContain(
-			"if (action === 'delete' && !confirm('Delete this comment?')) return;",
+			"if (action === 'delete' && !confirm(&quot;Delete this comment?&quot;)) return;",
 		);
 	});
 

@@ -37,6 +37,7 @@ export const ADMIN_CSS = `
    wins via the prefers-color-scheme block below (scoped to :not([data-theme])
    so an explicit data-theme="light" always beats a dark OS). */
 :root {
+  color-scheme: light dark;
   --bg: #f6f8fa; --surface: #ffffff; --surface-2: #f0f3f6;
   --border: #e2e7ec; --border-strong: #cdd5dd;
   --text: #1b2733; --muted: #5c6b7a;
@@ -48,7 +49,11 @@ export const ADMIN_CSS = `
   --shadow-lg: 0 8px 28px rgba(16,24,40,.16);
   --radius: 10px; --radius-sm: 7px;
 }
+[data-theme="light"] {
+  color-scheme: light;
+}
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #0b0d10; --surface: #131820; --surface-2: #0f141b;
   --border: #1e2530; --border-strong: #2a3340;
   --text: #e7eaf0; --muted: #8a93a6;
@@ -62,6 +67,7 @@ export const ADMIN_CSS = `
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
+    color-scheme: dark;
     --bg: #0b0d10; --surface: #131820; --surface-2: #0f141b;
     --border: #1e2530; --border-strong: #2a3340;
     --text: #e7eaf0; --muted: #8a93a6;
@@ -74,6 +80,7 @@ export const ADMIN_CSS = `
   }
 }
 * { box-sizing: border-box; }
+::selection { background: var(--accent-weak); color: var(--text); }
 body { margin: 0; background: var(--bg); color: var(--text);
        font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
 a { color: var(--accent); text-decoration: none; }
@@ -94,6 +101,38 @@ a:hover { text-decoration: underline; }
          text-decoration: none; }
 .brand:hover { text-decoration: none; }
 .brand .icon { color: var(--accent); }
+.site-switcher { padding: 0 0.8rem 0.6rem; }
+.site-switcher select { width: 100%; padding: 0.4rem 0.6rem; font-size: 0.85rem;
+                        background: var(--surface-2); color: var(--text);
+                        border: 1px solid var(--border); border-radius: var(--radius-sm);
+                        cursor: pointer; }
+.site-switcher select:hover { border-color: var(--border-strong); }
+.alert-box { padding: 0.75rem 1rem; border-radius: var(--radius-sm);
+             margin-bottom: 1rem; font-size: 0.875rem; border: 1px solid var(--border); }
+.alert-box[hidden] { display: none; }
+.alert-box.alert-ok { background: var(--ok-weak); color: var(--ok); border-color: var(--ok); }
+.alert-box.alert-bad { background: var(--bad-weak); color: var(--bad); border-color: var(--bad); }
+.card-head-wrap { flex-wrap: wrap; align-items: flex-start; margin-bottom: 1rem; }
+.card-desc { margin: 0.25rem 0 0; font-size: 0.875rem; }
+.empty-cell { text-align: center; padding: 2rem; }
+.inline-icon-label { display: inline-flex; align-items: center; gap: 0.4rem; }
+.passkey-name { font-weight: 600; }
+.mono-sm { font-size: 0.8rem; }
+.form-control { width: 100%; padding: 0.5rem 0.65rem; font: inherit; font-size: 0.9rem;
+                background: var(--surface-2); color: var(--text);
+                border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.form-control:focus-visible { border-color: var(--accent); }
+.form-label { display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.35rem; }
+.form-hint { display: block; font-size: 0.75rem; margin-top: 0.25rem; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.55);
+                  display: flex; align-items: center; justify-content: center;
+                  padding: 1rem; z-index: 999; }
+.modal-dialog { width: 100%; max-width: 520px; max-height: 90vh; overflow: auto;
+                box-shadow: var(--shadow-lg); margin: 0; }
+.link-heading-btn { background: transparent; border: 0; padding: 0; font: inherit;
+                    font-size: 1.05rem; font-weight: 700; color: var(--text);
+                    cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; }
+.link-heading-btn:hover { color: var(--accent); background: transparent; border-color: transparent; }
 .sidebar-nav { flex: 1; padding: 0.25rem 0.6rem; }
 .nav-section { margin-bottom: 1rem; }
 .nav-heading { margin: 0.5rem 0.6rem 0.35rem; font-size: 0.68rem; font-weight: 600;
@@ -433,5 +472,9 @@ kbd { background: var(--surface-2); border: 1px solid var(--border);
   .filter-bar.queue-filter input[type=text] { min-width: 120px; }
   .toast-tray { left: 0.5rem; right: 0.5rem; align-items: stretch; }
   .toast { max-width: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .switch-track, .switch-thumb, button, .btn, .nav-link .icon { transition: none; }
 }
 `;

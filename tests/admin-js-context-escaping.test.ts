@@ -190,7 +190,7 @@ describe("replyComposer", () => {
 			modName: "Mod",
 		});
 		expectNoBreakout(html);
-		expect(html).toContain("'/admin/api/comments/' + &quot;");
+		expect(html).toContain("'/admin/api/comments/' + encodeURIComponent(&quot;");
 	});
 
 	it("HTML-escapes the moderator name", () => {

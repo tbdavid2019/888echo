@@ -122,30 +122,6 @@ describe("POST /comments — anti-spam on create", () => {
 		expect(verdicts().map((v) => [v.source, v.verdict])).toEqual([["workers-ai", "spam"]]);
 	});
 
-	it("records verdict with source='decision' when SPAM_PROVIDER='decision'", async () => {
-		const originalFetch = globalThis.fetch;
-		globalThis.fetch = vi.fn(async () => {
-			return new Response(
-				JSON.stringify({
-					model: "clef-flash",
-					answers: { spam: { type: "noul", noul: 0.95 } },
-				}),
-				{ status: 200, headers: { "content-type": "application/json" } },
-			);
-		}) as typeof fetch;
-		try {
-			const res = await post(
-				{ body: "buy cheap rolex now" },
-				{ SPAM_PROVIDER: "decision" },
-			);
-			expect(res.status).toBe(201);
-			expect(stored().map((c) => c.status)).toEqual(["pending"]);
-			expect(verdicts().map((v) => [v.source, v.verdict])).toEqual([["decision", "spam"]]);
-		} finally {
-			globalThis.fetch = originalFetch;
-		}
-	});
-
 	it("publishes a comment the classifier calls ham", async () => {
 		const res = await post({ body: "nice write-up" }, aiSaying(0.03));
 		expect(res.status).toBe(201);

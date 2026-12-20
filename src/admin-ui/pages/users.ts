@@ -26,10 +26,10 @@ export const renderUsers = (
   <td class="muted">${new Date(u.created_at).toISOString().slice(0, 10)}</td>
   <td class="actions">
     <template x-if="!banned">
-      <button :disabled="busy" class="bad" @click="busy=true; setBanned(${jsLiteral(u.id)}, true).then(()=>{banned=true}).finally(()=>busy=false)">${isZh ? "封鎖" : "Ban"}</button>
+      <button :disabled="busy" class="bad" @click="busy=true; setBanned(${jsLiteral(u.id)}, true).then(()=>{banned=true}).catch(e=>{$dispatch('toast',{text:e.message||'${isZh ? "操作失敗" : "Action failed"}',kind:'bad'})}).finally(()=>busy=false)">${isZh ? "封鎖" : "Ban"}</button>
     </template>
     <template x-if="banned">
-      <button :disabled="busy" @click="busy=true; setBanned(${jsLiteral(u.id)}, false).then(()=>{banned=false}).finally(()=>busy=false)">${isZh ? "解除封鎖" : "Unban"}</button>
+      <button :disabled="busy" @click="busy=true; setBanned(${jsLiteral(u.id)}, false).then(()=>{banned=false}).catch(e=>{$dispatch('toast',{text:e.message||'${isZh ? "操作失敗" : "Action failed"}',kind:'bad'})}).finally(()=>busy=false)">${isZh ? "解除封鎖" : "Unban"}</button>
     </template>
   </td>
 </tr>`,
@@ -45,7 +45,7 @@ export const renderUsers = (
 	return `
 <div class="card" x-data="{
   setBanned(id, banned) {
-    return fetch('/admin/api/users/' + id, {
+    return fetch('/admin/api/users/' + encodeURIComponent(id), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ banned }),

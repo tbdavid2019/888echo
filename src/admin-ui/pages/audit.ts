@@ -1,5 +1,6 @@
 import type { AuditRowWithAdmin, AdminAction } from "../../db/queries";
 import { renderHostFilter } from "../components/host-filter";
+import { AUDIT_TARGET_KINDS } from "../../db/queries";
 import { escapeHtml } from "../escape";
 
 export type AuditFilters = {
@@ -51,7 +52,7 @@ export const renderAudit = (
 				`<option value="${escapeHtml(a)}"${a === filters.action ? " selected" : ""}>${a || (isZh ? "所有操作" : "any action")}</option>`,
 		)
 		.join("");
-	const kindOptions = ["", "comment", "user", "subscription", "system"]
+	const kindOptions = ["", ...AUDIT_TARGET_KINDS]
 		.map(
 			(k) =>
 				`<option value="${escapeHtml(k)}"${k === filters.target_kind ? " selected" : ""}>${k || (isZh ? "所有類型" : "any kind")}</option>`,
@@ -96,7 +97,7 @@ export const renderAudit = (
   <select name="action">${actionOptions}</select>
   <select name="target_kind">${kindOptions}</select>
   <input type="text" name="target_id" placeholder="${isZh ? "目標 ID" : "target id"}" value="${escapeHtml(filters.target_id)}">
-  ${renderHostFilter({ hosts, selected: filters.host })}
+  ${renderHostFilter({ hosts, selected: filters.host, isZh })}
   ${hostHelper}
   <input type="date" name="from" value="${escapeHtml(filters.from)}" title="from (UTC)">
   <input type="date" name="to" value="${escapeHtml(filters.to)}" title="to (UTC, inclusive)">

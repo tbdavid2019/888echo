@@ -49,7 +49,7 @@ export const accessDeniedHtml = (
 	message: string,
 ): string => `
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <title>${statusTitle(status)} — 888echo Admin</title>
@@ -75,10 +75,10 @@ export const accessDeniedHtml = (
 <body>
 <h1>${statusTitle(status)}</h1>
 <p>${escapeHtml(message)}</p>
-<p class="muted">請透過 888echo 管理員登入入口（支援 Passkey 生物辨識與 Email 2FA 驗證碼）登入後存取後台。</p>
+<p class="muted">請透過 888echo 管理員登入入口（支援 Passkey 生物辨識與 Email 驗證碼）登入後存取後台。</p>
 ${status === 401 ? `<div style="margin-top: 1.5rem;">
   <a href="/admin/login" style="display:inline-block;background:var(--accent);color:#ffffff;padding:0.65rem 1.25rem;border-radius:8px;text-decoration:none;font-weight:600;box-shadow:0 2px 4px rgba(0,0,0,0.1);">
-    🔐 前往 888echo 管理員登入頁 (Go to Admin Login)
+    前往 888echo 管理員登入頁
   </a>
 </div>` : ""}
 <p class="muted" style="margin-top:1.5rem;font-size:0.875rem;">
@@ -86,7 +86,10 @@ ${status === 401 ? `<div style="margin-top: 1.5rem;">
 </body>
 </html>`;
 
-export const renderUpdateBanner = (info: UpdateInfo | null): string => {
+export const renderUpdateBanner = (
+	info: UpdateInfo | null,
+	isZh: boolean = false,
+): string => {
 	if (!info || !info.behind) return "";
 	const tag = escapeHtml(info.latest);
 	const url = escapeHtml(info.url);
@@ -100,11 +103,13 @@ export const renderUpdateBanner = (info: UpdateInfo | null): string => {
 <div x-data="{ shown: localStorage.getItem(${keyLit}) !== '1' }"
      x-show="shown"
      class="banner update">
-  <span>Update available: <strong>${tag}</strong> —
-    <a href="${url}" target="_blank" rel="noopener">release notes</a>.
-    Run <code>npm run upgrade</code>.</span>
+  <span>${
+		isZh
+			? `有新版本可用：<strong>${tag}</strong> — <a href="${url}" target="_blank" rel="noopener">更新說明</a>。請執行 <code>npm run upgrade</code>。`
+			: `Update available: <strong>${tag}</strong> — <a href="${url}" target="_blank" rel="noopener">release notes</a>. Run <code>npm run upgrade</code>.`
+	}</span>
   <button @click="localStorage.setItem(${keyLit},'1'); shown=false"
-          aria-label="Dismiss update notice">Dismiss</button>
+          aria-label="${isZh ? "關閉更新通知" : "Dismiss update notice"}">${isZh ? "關閉" : "Dismiss"}</button>
 </div>`;
 };
 
@@ -205,11 +210,10 @@ export const layout = (
 		.join("\n");
 	const siteSwitcherHtml =
 		opts.sites && opts.sites.length > 0
-			? `<div class="site-switcher" style="padding:0 0.8rem 0.6rem;">
-  <select style="width:100%;padding:0.4rem 0.6rem;font-size:0.85rem;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);outline:none;cursor:pointer;"
-          aria-label="${isZh ? "選擇目前站台" : "Select site"}"
-          onchange="window.location.href='/admin/set-site?site_id=' + encodeURIComponent(this.value) + '&return_to=' + encodeURIComponent(window.location.pathname + window.location.search)">
-    <option value="" ${!opts.activeSiteId ? "selected" : ""}>🌐 ${isZh ? "全部站台 (All Sites)" : "All Sites"}</option>
+			? `<div class="site-switcher">
+  <select aria-label="${isZh ? "選擇目前站台" : "Select site"}"
+          @change="window.location.href='/admin/set-site?site_id=' + encodeURIComponent($event.target.value) + '&return_to=' + encodeURIComponent(window.location.pathname + window.location.search)">
+    <option value="" ${!opts.activeSiteId ? "selected" : ""}>${isZh ? "全部站台" : "All Sites"}</option>
     ${opts.sites
 			.map(
 				(s) =>
@@ -252,7 +256,7 @@ export const layout = (
 	// on the pages where notes are written.
 	return `
 <!doctype html>
-<html lang="en"
+<html lang="${isZh ? "zh-Hant" : "en"}"
       x-data="{
         theme: localStorage.getItem('garrul.theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
         helpOpen: false,
@@ -276,7 +280,7 @@ export const layout = (
 <style>${ADMIN_CSS}</style>
 </head>
 <body>
-${renderUpdateBanner(updateInfo)}
+${renderUpdateBanner(updateInfo, isZh)}
 <div class="app-shell">
   <div class="scrim" x-show="navOpen" x-cloak @click="navOpen = false"></div>
   <aside class="sidebar" :class="navOpen && 'open'">
@@ -293,6 +297,7 @@ ${navHtml}
       <div class="footer-actions">
         <a href="/admin/set-lang?lang=${nextLang}&return_to=${encodeURIComponent(opts.activePath ?? '/admin')}"
            class="icon-btn"
+           @click.prevent="window.location.href='/admin/set-lang?lang=${nextLang}&return_to=' + encodeURIComponent(window.location.pathname + window.location.search)"
            title="${isZh ? "切換為 English" : "切換為繁體中文"}"
            aria-label="${isZh ? "切換為 English" : "切換為繁體中文"}">
           <span style="font-weight:700;font-size:12px;letter-spacing:0.5px;">${isZh ? "EN" : "繁中"}</span>
@@ -313,7 +318,7 @@ ${navHtml}
   </aside>
   <div class="content">
     <div class="topbar">
-      <button class="icon-btn hamburger" @click="navOpen = !navOpen" aria-label="Toggle navigation">${icon("menu")}</button>
+      <button class="icon-btn hamburger" @click="navOpen = !navOpen" aria-label="${isZh ? "開啟導覽選單" : "Toggle navigation"}">${icon("menu")}</button>
       <h1>${escapeHtml(title)}</h1>
     </div>
     <main>

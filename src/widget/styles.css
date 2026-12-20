@@ -1041,7 +1041,8 @@ button:active:not([disabled]) { opacity: 0.75; }
 	   deliberately ignores a host's --garrul-motion: an accessibility setting
 	   the reader chose in their OS outranks a preference the site author had. */
 	:host { --gr-motion: 0ms; }
-	.gr-skel { animation: none; }
+	.gr-skel, .gr-avatar-dice.gr-dice-spin .gr-dice-icon { animation: none; }
+	.gr-avatar-dice:hover { transform: none; }
 }
 .gr-attribution {
 	font-size: 0.8em;

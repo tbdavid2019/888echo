@@ -3980,6 +3980,7 @@ const loadOnce = async (
 					host.dir = "ltr";
 					document.documentElement.dir = "ltr";
 				}
+				if (inFrameShell) document.documentElement.lang = locale;
 			}
 			siteKey = cfg.turnstile_site_key ?? null;
 			// Absent on an older server, which is the same as off — that server

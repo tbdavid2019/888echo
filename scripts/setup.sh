@@ -562,7 +562,6 @@ interactive_secrets() {
 	put_secret WEBHOOK_URL "legacy single-URL webhook; prefer /admin/webhooks endpoints"
 	put_secret TELEGRAM_BOT_TOKEN "BotFather token; see docs/telegram.md"
 	put_secret TELEGRAM_WEBHOOK_SECRET "shared secret for setWebhook; required for inbound commands"
-	put_secret OPENAI_API_KEY "OpenAI API key for Decision model fallback tier"
 	put_secret AKISMET_API_KEY "required when SPAM_PROVIDER = \"akismet\""
 	put_secret AKISMET_SITE_URL "public site URL registered with Akismet"
 	put_secret SPAM_FORM_TS_SECRET "HMAC key for signed form-timestamp tokens"

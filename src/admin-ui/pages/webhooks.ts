@@ -1,4 +1,4 @@
-import type { WebhookEndpoint } from "../../db/queries";
+import type { Site, WebhookEndpoint } from "../../db/queries";
 import { escapeHtml, jsLiteral, jsLiteralRaw } from "../escape";
 
 const formatTs = (ts: number | null): string =>
@@ -20,10 +20,18 @@ const getAdapters = (isZh: boolean): Array<{ value: string; label: string }> => 
 	{ value: "telegram", label: isZh ? "Telegram 機器人 (URL 欄位填入聊天室 ID)" : "Telegram bot (chat id in URL field)" },
 ];
 
-const endpointRow = (e: WebhookEndpoint, isZh: boolean = false): string => {
+const endpointRow = (
+	e: WebhookEndpoint,
+	siteMap: Map<string, Site>,
+	isZh: boolean = false,
+): string => {
 	const eventsLabel = e.events == null
 		? (isZh ? "所有事件" : "all events")
 		: e.events.join(", ");
+	const site = e.site_id ? siteMap.get(e.site_id) : undefined;
+	const sitePill = e.site_id
+		? `<span class="pill admin">${escapeHtml(site ? `${site.name} (${site.domain})` : e.site_id)}</span>`
+		: `<span class="pill">${isZh ? "全部站台" : "All sites"}</span>`;
 	const signedPill = e.secret
 		? `<span class="pill approved">${isZh ? "已簽章" : "signed"}</span>`
 		: `<span class="pill pending">${isZh ? "未簽章" : "unsigned"}</span>`;
@@ -41,7 +49,7 @@ const endpointRow = (e: WebhookEndpoint, isZh: boolean = false): string => {
 <tr x-data="{ busy: false, enabled: ${e.enabled} }">
   <td>
     <div><code>${escapeHtml(e.url)}</code></div>
-    <div class="muted" style="font-size:0.75rem">${escapeHtml(eventsLabel)} · ${escapeHtml(e.adapter)}</div>
+    <div class="muted" style="font-size:0.75rem">${escapeHtml(eventsLabel)} · ${escapeHtml(e.adapter)} ${sitePill}</div>
     ${autoDisableNote}
   </td>
   <td>${signedPill}</td>
@@ -73,9 +81,11 @@ export const renderWebhooksList = (
 	endpoints: WebhookEndpoint[],
 	envShim: { active: boolean; url: string },
 	isZh: boolean = false,
+	sites: Site[] = [],
 ): string => {
+	const siteMap = new Map(sites.map((s) => [s.id, s]));
 	const rows = endpoints.length
-		? endpoints.map((e) => endpointRow(e, isZh)).join("")
+		? endpoints.map((e) => endpointRow(e, siteMap, isZh)).join("")
 		: `<tr><td colspan="5" class="muted">${isZh ? "尚未配置任何 Webhook 端點。" : "No webhook endpoints configured yet."}</td></tr>`;
 	const envBanner = envShim.active
 		? `
@@ -94,7 +104,7 @@ export const renderWebhooksList = (
 <div x-data="{
   del(id) {
     if (!confirm('${isZh ? "確定要刪除此 Webhook 端點？進行中的重試將被取消。" : "Delete this webhook endpoint? Pending retries will be cancelled."}')) return Promise.resolve();
-    return fetch('/admin/api/webhooks/' + id, { method: 'DELETE', headers: { 'content-type': 'application/json' } })
+    return fetch('/admin/api/webhooks/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'content-type': 'application/json' } })
       .then(async r => {
         if (!r.ok) {
           const j = await r.json().catch(() => ({}));
@@ -133,6 +143,7 @@ ${envBanner}
 export type WebhookFormData = {
 	endpoint: WebhookEndpoint | null; // null = new
 	error: string | null;
+	sites?: Site[];
 };
 
 export const renderWebhookForm = (data: WebhookFormData, isZh: boolean = false): string => {
@@ -143,6 +154,15 @@ export const renderWebhookForm = (data: WebhookFormData, isZh: boolean = false):
 	const hasSecret = e?.secret != null && e.secret !== "";
 	const adapter = e?.adapter ?? "generic";
 	const enabled = e?.enabled ?? true;
+	const siteId = e?.site_id ?? "";
+	const sites = data.sites ?? [];
+	const siteOptions = [
+		`<option value=""${siteId === "" ? " selected" : ""}>${isZh ? "全部站台（全域接收）" : "All sites (global)"}</option>`,
+		...sites.map(
+			(s) =>
+				`<option value="${escapeHtml(s.id)}"${s.id === siteId ? " selected" : ""}>${escapeHtml(s.name)} (${escapeHtml(s.domain)})</option>`,
+		),
+	].join("");
 	const heading = isNew
 		? (isZh ? "新增 Webhook 端點" : "Add webhook endpoint")
 		: (isZh ? "編輯 Webhook 端點" : "Edit webhook endpoint");
@@ -172,6 +192,7 @@ export const renderWebhookForm = (data: WebhookFormData, isZh: boolean = false):
       events: events.length === ${ALL_EVENTS.length} ? null : events,
       adapter: form.get('adapter'),
       enabled: form.get('enabled') === 'on',
+      site_id: form.get('site_id') || null,
     };
     const typed = form.get('secret');
     if (form.get('clear_secret')) body.secret = null;
@@ -260,6 +281,14 @@ export const renderWebhookForm = (data: WebhookFormData, isZh: boolean = false):
       <label>${isZh ? "適配器 (Adapter)" : "Adapter"}<br>
         <select name="adapter">${adapterSelect(adapter, isZh)}</select>
       </label>
+    </p>
+    <p>
+      <label>${isZh ? "適用站台（選填）" : "Scoped site (optional)"}<br>
+        <select name="site_id">${siteOptions}</select>
+      </label>
+      <span class="muted" style="display:block;font-size:0.8rem">
+        ${isZh ? "選擇特定站台時，僅在該站台發生留言事件時發送通知；留為「全部站台」則接收全域事件。" : "Restrict deliveries to a single registered site, or leave as all sites for global delivery."}
+      </span>
     </p>
     <p>
       ${isZh ? "觸發事件：" : "Events:"}<br>

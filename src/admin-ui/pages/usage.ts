@@ -127,7 +127,7 @@ const kvPanel = (
     ${
 			isZh
 				? "包含帳戶下的所有 KV 命名空間。888echo 使用了四個：<code>SESSIONS</code>、<code>OAUTH_STATE</code>、<code>RATE_LIMITS</code> 與 <code>TREE_CACHE</code>。"
-				: `Includes every KV namespace on the account. Garrul uses four:
+				: `Includes every KV namespace on the account. 888echo uses four:
     <code>SESSIONS</code>, <code>OAUTH_STATE</code>, <code>RATE_LIMITS</code>,
     <code>TREE_CACHE</code>.`
 		}
@@ -158,7 +158,7 @@ const aiPanel = (
     ${
 			isZh
 				? "包含帳戶下的所有 Worker。當 <code>SPAM_PROVIDER</code> 為 <code>workers-ai</code> 時，每則新留言將呼叫一次 Workers AI。所有方案每日均包含 10,000 個免費神經元（於 UTC 00:00 重設）。若超過限制，超過部分將不經 AI 檢查直接發表。"
-				: `Includes every Worker on the account. Garrul calls Workers AI once per
+				: `Includes every Worker on the account. 888echo calls Workers AI once per
     new comment when <code>SPAM_PROVIDER</code> is <code>workers-ai</code>.
     Both Workers plans include 10,000 neurons a day (reset 00:00 UTC). On the
     Free plan, calls past that fail and comments are posted without an AI check.`
@@ -320,7 +320,7 @@ export const renderUsageTokenError = (
 			isZh
 				? "系統同時支援帳戶權限（<code>cfat</code> 前綴）與使用者權限之 Token。若缺少權限或 <code>CF_ACCOUNT_ID</code> 不正確，將會直接在儀表板各卡片呈現錯誤。"
 				: `Both account-owned (<code>cfat</code>-prefixed) and user-owned tokens
-    are accepted — Garrul probes each verify endpoint. A dropped scope or
+    are accepted — 888echo probes each verify endpoint. A dropped scope or
     a wrong <code>CF_ACCOUNT_ID</code> does <em>not</em> land here: those
     surface as a per-panel error on the dashboard instead.`
 		}

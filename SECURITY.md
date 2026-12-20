@@ -1,6 +1,6 @@
 # Security Policy
 
-Garrul is a self-hosted comment system. Every deployment is somebody's
+888echo is a self-hosted comment system. Every deployment is somebody's
 own Cloudflare account, holding their readers' comments, email addresses
 and hashed IPs — so a vulnerability here lands on operators who mostly
 aren't security people and who upgrade by running one command. Reports
@@ -12,7 +12,7 @@ are genuinely welcome.
 
 Use GitHub's private reporting — it's enabled on this repo:
 
-> **[Report a vulnerability](https://github.com/KingPin/Garrul/security/advisories/new)**
+> **[Report a vulnerability](https://github.com/tbdavid2019/888echo/security/advisories/new)**
 > (repo → **Security** → **Advisories** → *Report a vulnerability*)
 
 That opens a private thread only you and the maintainer can see, and it
@@ -32,7 +32,7 @@ Helpful to include, roughly in order of usefulness:
   description, and much more than a scanner's output.
 - Anything you already know about the fix.
 
-Please don't test against `comments.garrul.com` or any instance you
+Please don't test against the upstream demo (`comments.garrul.com`) or any instance you
 don't run. Stand up your own — `npm run setup` gets you one on the free
 tier in a few minutes, which is also the environment the bug lives in.
 
@@ -50,7 +50,7 @@ version rather than an SLA:
 | Credit | You'll be credited in the advisory and the release notes unless you'd rather not be. Say either way. |
 
 There's no bug bounty. Nothing is for sale here and there's no budget —
-this is a project under the GNU Affero General Public License v3.0 (AGPL-3.0).
+this is a project under the GNU Affero General Public License v3.0 or later (AGPL-3.0-or-later).
 
 ## Supported versions
 
@@ -112,7 +112,7 @@ injection, SSRF through webhooks or avatar URLs, and leakage of PII
 
 ## Notes for operators
 
-If you're running Garrul and want to reduce your exposure:
+If you're running 888echo and want to reduce your exposure:
 
 - Keep up with releases. `npm run upgrade` prints the release notes
   before it changes anything.

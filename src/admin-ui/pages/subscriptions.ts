@@ -1,6 +1,6 @@
 import type { Subscription } from "../../db/queries";
 import { renderHostFilter } from "../components/host-filter";
-import { escapeHtml } from "../escape";
+import { escapeHtml, jsLiteral } from "../escape";
 
 export type SubscriptionsFilters = {
 	q: string;
@@ -33,11 +33,6 @@ const statusPill = (sub: Subscription, isZh: boolean = false): string => {
 		return `<span class="pill approved">${isZh ? "已確認" : "confirmed"}</span>`;
 	return `<span class="pill pending">${isZh ? "待確認" : "pending"}</span>`;
 };
-
-// JSON-stringify + HTML-escape so the value is a well-formed JS string
-// literal inside the Alpine expression regardless of the id's content.
-// ULIDs are safe today but the typing is just `string`.
-const jsLiteral = (s: string): string => escapeHtml(JSON.stringify(s));
 
 const actionButtons = (sub: Subscription, isZh: boolean = false): string => {
 	const parts: string[] = [];
@@ -114,14 +109,14 @@ export const renderSubscriptions = (
   <input type="text" name="post_slug" placeholder="${isZh ? "文章代碼 Slug" : "post slug"}" value="${escapeHtml(filters.post_slug)}">
   <select name="confirmed">${selOpts("confirmed", filters.confirmed)}</select>
   <select name="unsubscribed">${selOpts("unsubscribed", filters.unsubscribed)}</select>
-  ${renderHostFilter({ hosts, selected: filters.host })}
+  ${renderHostFilter({ hosts, selected: filters.host, isZh })}
   <button type="submit">${isZh ? "篩選" : "Filter"}</button>
   <a href="/admin/subscriptions" class="muted">${isZh ? "清除" : "clear"}</a>
 </form>
 
 <div class="card" x-data="{
   act(id, action) {
-    return fetch('/admin/api/subscriptions/' + id, {
+    return fetch('/admin/api/subscriptions/' + encodeURIComponent(id), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ action }),

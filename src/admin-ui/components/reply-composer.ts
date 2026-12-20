@@ -48,9 +48,12 @@ export type ReplyComposerOptions = {
 	authorNameExpr?: string;
 	/** JS expression yielding the post title (or slug), for `{post}`. */
 	postTitleExpr?: string;
+	/** Render Traditional Chinese copy when true. */
+	isZh?: boolean;
 };
 
 export const replyComposer = (o: ReplyComposerOptions): string => {
+	const isZh = o.isZh === true;
 	const onPosted = o.onPosted ?? "";
 	const offer = o.offerSavedReplies !== false;
 	const authorNameExpr = o.authorNameExpr ?? "''";
@@ -83,12 +86,12 @@ export const replyComposer = (o: ReplyComposerOptions): string => {
     if (this.loadedReplies) return;
     try {
       const r = await fetch('/admin/api/saved-replies', { headers: { accept: 'application/json' } });
-      if (!r.ok) throw new Error('Could not load saved replies');
+      if (!r.ok) throw new Error(${jsLiteral(isZh ? "無法載入快捷回覆" : "Could not load saved replies")});
       const j = await r.json();
       this.replies = Array.isArray(j.replies) ? j.replies : [];
       this.loadedReplies = true;
     } catch (e) {
-      this.$dispatch('toast', { text: e.message || 'Load failed', kind: 'bad' });
+      this.$dispatch('toast', { text: e.message || ${jsLiteral(isZh ? "載入失敗" : "Load failed")}, kind: 'bad' });
     }
   },
   applyVars: ${REPLY_VARS_JS},
@@ -118,33 +121,33 @@ export const replyComposer = (o: ReplyComposerOptions): string => {
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error || ('Preview failed: ' + r.status));
+        throw new Error(j.error || (${jsLiteral(isZh ? "預覽失敗：" : "Preview failed: ")} + r.status));
       }
       const j = await r.json();
       this.previewHtml = j.html || '';
       this.previewing = true;
     } catch (e) {
-      this.$dispatch('toast', { text: e.message || 'Preview failed', kind: 'bad' });
+      this.$dispatch('toast', { text: e.message || ${jsLiteral(isZh ? "預覽失敗" : "Preview failed")}, kind: 'bad' });
     } finally { this.busy = false; }
   },
   async send() {
     if (this.busy || !this.body.trim()) return;
     this.busy = true;
     try {
-      const r = await fetch('/admin/api/comments/' + ${o.commentIdExpr} + '/reply', {
+      const r = await fetch('/admin/api/comments/' + encodeURIComponent(${o.commentIdExpr}) + '/reply', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ body_md: this.body, saved_reply_id: this.savedReplyId, notify: this.notify, as_staff: this.asStaff }),
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error || ('Post failed: ' + r.status));
+        throw new Error(j.error || (${jsLiteral(isZh ? "送出失敗：" : "Post failed: ")} + r.status));
       }
-      this.$dispatch('toast', { text: this.notify ? 'Reply posted — subscribers notified' : 'Reply posted' });
+      this.$dispatch('toast', { text: this.notify ? ${jsLiteral(isZh ? "已回覆並通知訂閱者" : "Reply posted — subscribers notified")} : ${jsLiteral(isZh ? "回覆已發布" : "Reply posted")} });
       this.body = ''; this.savedReplyId = null; this.previewing = false;
       ${onPosted}
     } catch (e) {
-      this.$dispatch('toast', { text: e.message || 'Post failed', kind: 'bad' });
+      this.$dispatch('toast', { text: e.message || ${jsLiteral(isZh ? "送出失敗" : "Post failed")}, kind: 'bad' });
     } finally { this.busy = false; }
   },
   async saveForReuse() {
@@ -158,22 +161,22 @@ export const replyComposer = (o: ReplyComposerOptions): string => {
       });
       if (!r.ok) {
         const j = await r.json().catch(() => ({}));
-        throw new Error(j.error || ('Save failed: ' + r.status));
+        throw new Error(j.error || (${jsLiteral(isZh ? "儲存失敗：" : "Save failed: ")} + r.status));
       }
-      this.$dispatch('toast', { text: 'Saved for reuse' });
+      this.$dispatch('toast', { text: ${jsLiteral(isZh ? "已存為快捷回覆" : "Saved for reuse")} });
       this.saveOpen = false; this.saveTitle = '';
       this.loadedReplies = false; this.replies = [];
     } catch (e) {
-      this.$dispatch('toast', { text: e.message || 'Save failed', kind: 'bad' });
+      this.$dispatch('toast', { text: e.message || ${jsLiteral(isZh ? "儲存失敗" : "Save failed")}, kind: 'bad' });
     } finally { this.saving = false; }
   }
 }">
-  <p class="muted" style="margin:0 0 0.5rem">Posting as <strong>${escapeHtml(o.modName)}</strong> — published immediately, no spam check.</p>
+  <p class="muted" style="margin:0 0 0.5rem">${isZh ? `將以 <strong>${escapeHtml(o.modName)}</strong> 身分發布 — 立即公開，不經垃圾偵測。` : `Posting as <strong>${escapeHtml(o.modName)}</strong> — published immediately, no spam check.`}</p>
 ${
 	offer
 		? `  <p style="margin:0 0 0.5rem">
     <button type="button" class="btn" @click="pickerOpen = !pickerOpen; loadReplies()"
-            x-text="pickerOpen ? 'Hide saved replies' : 'Insert a saved reply'"></button>
+            x-text="pickerOpen ? ${jsLiteral(isZh ? "隱藏快捷回覆" : "Hide saved replies")} : ${jsLiteral(isZh ? "插入快捷回覆" : "Insert a saved reply")}"></button>
   </p>
   <div x-show="pickerOpen" x-cloak style="margin-bottom:0.5rem">
     <ul class="reply-list" x-show="replies.length">
@@ -189,47 +192,47 @@ ${
       </template>
     </ul>
     <p class="muted" x-show="loadedReplies && !replies.length">
-      No saved replies yet. Write the reply below — you can save it for reuse afterwards.
+      ${isZh ? "尚無快捷回覆。可先在下方撰寫回覆，再儲存供日後重複使用。" : "No saved replies yet. Write the reply below — you can save it for reuse afterwards."}
     </p>
-    <p class="muted" style="font-size:0.75rem">${escapeHtml(REPLY_VARS_HINT)}</p>
+    <p class="muted" style="font-size:0.75rem">${escapeHtml(isZh ? "可用變數：{name}（留言者名稱）、{post}（文章標題）、{mod}（您的名稱）。" : REPLY_VARS_HINT)}</p>
   </div>
 `
 		: ""
-}  <label>Reply (markdown)<br>
+}  <label>${isZh ? "回覆內容（Markdown）" : "Reply (markdown)"}<br>
     <textarea :value="body" @input="onEdit($event.target.value)" rows="8" maxlength="${MAX_BODY_CHARS}"
-              placeholder="Write a reply…"
+              placeholder="${isZh ? "輸入回覆內容…" : "Write a reply…"}"
               style="width:100%;min-height:160px;font-family:ui-monospace,monospace"></textarea>
   </label>
   <div x-show="previewing" x-cloak class="reply-preview" style="margin:0.5rem 0">
-    <p class="muted" style="margin:0 0 0.25rem">Preview</p>
+    <p class="muted" style="margin:0 0 0.25rem">${isZh ? "預覽" : "Preview"}</p>
     <div x-html="previewHtml"></div>
   </div>
   <p style="margin:0.5rem 0">
-    <label><input type="checkbox" x-model="notify"> Notify thread subscribers by email</label>
-    <br><label><input type="checkbox" x-model="asStaff"> Reply as staff (shows a staff badge)</label>
+    <label><input type="checkbox" x-model="notify"> ${isZh ? "以電子郵件通知此討論串訂閱者" : "Notify thread subscribers by email"}</label>
+    <br><label><input type="checkbox" x-model="asStaff"> ${isZh ? "以工作人員身分回覆（顯示徽章）" : "Reply as staff (shows a staff badge)"}</label>
   </p>
   <p>
-    <button :disabled="busy || !body.trim()" @click="send()">Post reply</button>
+    <button :disabled="busy || !body.trim()" @click="send()">${isZh ? "發布回覆" : "Post reply"}</button>
     <button :disabled="busy || !body.trim()" class="btn" @click="togglePreview()"
-            x-text="previewing ? 'Hide preview' : 'Preview'"></button>
-    <button :disabled="!body.trim()" class="btn" @click="saveOpen = !saveOpen">Save for reuse</button>
+            x-text="previewing ? ${jsLiteral(isZh ? "隱藏預覽" : "Hide preview")} : ${jsLiteral(isZh ? "預覽" : "Preview")}"></button>
+    <button :disabled="!body.trim()" class="btn" @click="saveOpen = !saveOpen">${isZh ? "存為快捷回覆" : "Save for reuse"}</button>
   </p>
   <div x-show="saveOpen" x-cloak style="margin-top:0.5rem">
     <p class="muted" x-show="tooLongToSave" style="margin:0 0 0.25rem">
-      Too long to save as a preset (over ${SAVED_REPLY_BODY_MAX} characters). It can still be posted.
+      ${isZh ? `字數超過快捷回覆上限（${SAVED_REPLY_BODY_MAX} 字），仍可直接發布。` : `Too long to save as a preset (over ${SAVED_REPLY_BODY_MAX} characters). It can still be posted.`}
     </p>
-    <label>Title<br>
+    <label>${isZh ? "標題" : "Title"}<br>
       <input type="text" x-model="saveTitle" maxlength="120" style="width:100%">
     </label>
-    <label style="display:block;margin-top:0.25rem">Scope<br>
+    <label style="display:block;margin-top:0.25rem">${isZh ? "可見範圍" : "Scope"}<br>
       <select x-model="saveScope">
-        <option value="private">private</option>
-        <option value="shared">shared</option>
+        <option value="private">${isZh ? "私人 (private)" : "private"}</option>
+        <option value="shared">${isZh ? "共用 (shared)" : "shared"}</option>
       </select>
     </label>
     <p style="margin-top:0.5rem">
-      <button :disabled="saving || !saveTitle.trim() || !body.trim() || tooLongToSave" @click="saveForReuse()">Save</button>
-      <button :disabled="saving" class="btn" @click="saveOpen = false">Cancel</button>
+      <button :disabled="saving || !saveTitle.trim() || !body.trim() || tooLongToSave" @click="saveForReuse()">${isZh ? "儲存" : "Save"}</button>
+      <button :disabled="saving" class="btn" @click="saveOpen = false">${isZh ? "取消" : "Cancel"}</button>
     </p>
   </div>
 </div>`;

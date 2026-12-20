@@ -10,21 +10,21 @@ import { replyComposer } from "../components/reply-composer";
 import { escapeHtml, jsLiteral } from "../escape";
 import { kbdKeys } from "../layout";
 
-const relTime = (ts: number, now: number = Date.now()): string => {
+const relTime = (ts: number, now: number = Date.now(), isZh: boolean = false): string => {
 	const diff = Math.max(0, now - ts);
 	const m = Math.floor(diff / 60_000);
-	if (m < 1) return "just now";
-	if (m < 60) return `${m}m ago`;
+	if (m < 1) return isZh ? "剛剛" : "just now";
+	if (m < 60) return isZh ? `${m} 分鐘前` : `${m}m ago`;
 	const h = Math.floor(m / 60);
-	if (h < 24) return `${h}h ago`;
+	if (h < 24) return isZh ? `${h} 小時前` : `${h}h ago`;
 	const d = Math.floor(h / 24);
-	return `${d}d ago`;
+	return isZh ? `${d} 天前` : `${d}d ago`;
 };
 
-const auditStrip = (a: AuditRowWithAdmin | undefined): string => {
+const auditStrip = (a: AuditRowWithAdmin | undefined, isZh: boolean = false): string => {
 	if (!a) return "";
 	const who = a.admin_name ?? a.admin_id.slice(0, 8);
-	return `<div class="muted audit-strip">${escapeHtml(a.action)} by ${escapeHtml(who)} · ${relTime(a.created_at)}</div>`;
+	return `<div class="muted audit-strip">${escapeHtml(a.action)} ${isZh ? "由" : "by"} ${escapeHtml(who)} · ${relTime(a.created_at, Date.now(), isZh)}</div>`;
 };
 
 /**
@@ -40,9 +40,9 @@ export const replyHint = (c: AdminComment, isZh: boolean = false): string => {
 };
 
 /** Open-report count badge for a queue row. Empty string when zero. */
-const reportBadge = (n: number): string =>
+const reportBadge = (n: number, isZh: boolean = false): string =>
 	n > 0
-		? ` <span class="pill spam" title="${n} open report${n === 1 ? "" : "s"}">⚑ ${n}</span>`
+		? ` <span class="pill spam" title="${isZh ? `${n} 則未處理檢舉` : `${n} open report${n === 1 ? "" : "s"}`}">⚑ ${n}</span>`
 		: "";
 
 /**
@@ -53,9 +53,9 @@ const reportBadge = (n: number): string =>
  * detail page before you act". Inlining bodies here would put another mod's
  * private reasoning on the screen a moderator skims fastest.
  */
-const noteBadge = (n: number, about: string): string =>
+const noteBadge = (n: number, about: string, isZh: boolean = false): string =>
 	n > 0
-		? ` <span class="pill note-badge" title="${n} moderator note${n === 1 ? "" : "s"} on ${about}">✎ ${n}</span>`
+		? ` <span class="pill note-badge" title="${isZh ? `${about} 有 ${n} 則審核筆記` : `${n} moderator note${n === 1 ? "" : "s"} on ${about}`}">✎ ${n}</span>`
 		: "";
 
 /**
@@ -86,18 +86,19 @@ export const QUEUE_SHORTCUTS: ReadonlyArray<readonly [string, string]> = [
 	["Esc", "Clear the cursor"],
 ];
 
+export const QUEUE_SHORTCUTS_ZH: ReadonlyArray<readonly [string, string]> = [
+	["j / k", "移動游標"],
+	["a", "核准所選留言"],
+	["s", "標為垃圾訊息"],
+	["d", "刪除所選留言"],
+	["r", "快速回覆"],
+	["Esc", "取消選取"],
+];
+
 // Same keys the help popover lists, spelled out where the moderating
 // happens — a shortcut nobody knows about is a shortcut nobody uses.
 const shortcutStrip = (isZh: boolean = false): string => {
-	const shortcutsZh: ReadonlyArray<readonly [string, string]> = [
-		["j / k", "移動游標"],
-		["a", "核准所選留言"],
-		["s", "標為垃圾訊息"],
-		["d", "刪除所選留言"],
-		["r", "快速回覆"],
-		["Esc", "取消選取"],
-	];
-	const list = isZh ? shortcutsZh : QUEUE_SHORTCUTS;
+	const list = isZh ? QUEUE_SHORTCUTS_ZH : QUEUE_SHORTCUTS;
 	return `<p class="muted shortcut-strip">${list.map(
 		([keys, desc]) =>
 			`<span>${kbdKeys(keys)} ${escapeHtml(desc.toLowerCase())}</span>`,
@@ -130,21 +131,21 @@ const queryString = (f: QueueFilters): string => {
 	return s ? `?${s}` : "";
 };
 
-const authorCell = (c: AdminComment, noteCount: number): string => {
-	const name = c.author_name ?? "(deleted user)";
+const authorCell = (c: AdminComment, noteCount: number, isZh: boolean = false): string => {
+	const name = c.author_name ?? (isZh ? "（已刪除使用者）" : "(deleted user)");
 	const provider = c.author_provider ?? "anon";
 	const avatarUrl = c.author_avatar_url || dicebearAvatarUrl(c.user_id);
 	const avatar = avatarUrl
 		? `<img class="author-avatar" src="${escapeHtml(avatarUrl)}" alt="" width="28" height="28" loading="lazy" decoding="async" referrerpolicy="no-referrer">`
 		: `<span class="author-avatar" style="width:28px;height:28px"></span>`;
 	const badges: string[] = [];
-	if (c.author_is_admin) badges.push('<span class="pill admin">admin</span>');
-	if (c.author_is_banned) badges.push('<span class="pill banned">banned</span>');
+	if (c.author_is_admin) badges.push(`<span class="pill admin">${isZh ? "管理員" : "admin"}</span>`);
+	if (c.author_is_banned) badges.push(`<span class="pill banned">${isZh ? "已封鎖" : "banned"}</span>`);
 	return `
 <a class="author-cell" href="/admin/users/${escapeHtml(c.user_id)}">
   ${avatar}
   <span class="author-meta">
-    <span class="author-name">${escapeHtml(name)} ${badges.join(" ")}${noteBadge(noteCount, "this account")}</span>
+    <span class="author-name">${escapeHtml(name)} ${badges.join(" ")}${noteBadge(noteCount, isZh ? "此帳號" : "this account", isZh)}</span>
     <span class="author-sub muted">${escapeHtml(provider)}</span>
   </span>
 </a>`;
@@ -172,26 +173,26 @@ const isHttpUrl = (u: string | null | undefined): u is string =>
 // META cell: when, where, and which comment. The host/slug link back to the
 // page the comment lives on (new tab) when we have a usable URL; otherwise we
 // fall back to plain text. The ULID is click-to-copy rather than visual filler.
-const metaCell = (c: AdminComment): string => {
+const metaCell = (c: AdminComment, isZh: boolean = false): string => {
 	const exact = new Date(c.created_at)
 		.toISOString()
 		.slice(0, 16)
 		.replace("T", " ");
 	const siteBadge = c.site_name
-		? `<div style="margin-bottom:4px;"><span class="badge" style="background:var(--accent-subtle);color:var(--accent);font-size:11px;padding:1px 6px;border-radius:4px;">${escapeHtml(c.site_name)}</span></div>`
+		? `<div style="margin-bottom:4px;"><span class="pill admin">${escapeHtml(c.site_name)}</span></div>`
 		: "";
 	const where = `
     ${siteBadge}
     <div><code>${escapeHtml(c.host)}</code></div>
     <div><code>${escapeHtml(c.post_slug)}</code></div>`;
 	const whereLinked = isHttpUrl(c.post_url)
-		? `<a href="${escapeHtml(c.post_url)}" target="_blank" rel="noopener noreferrer nofollow" title="Open page in new tab">${where}<span class="meta-ext muted">view&#8599;</span></a>`
+		? `<a href="${escapeHtml(c.post_url)}" target="_blank" rel="noopener noreferrer nofollow" title="${isZh ? "在新分頁開啟文章" : "Open page in new tab"}">${where}<span class="meta-ext muted">${isZh ? "檢視" : "view"}&#8599;</span></a>`
 		: where;
 	const title = c.post_title
 		? `<div class="meta-title">${escapeHtml(c.post_title)}</div>`
 		: "";
 	return `
-    <div class="muted" title="${escapeHtml(exact)} UTC">${relTime(c.created_at)}</div>
+    <div class="muted" title="${escapeHtml(exact)} UTC">${relTime(c.created_at, Date.now(), isZh)}</div>
     ${title}
     ${whereLinked}
     <span class="cid muted" role="button" title="Copy comment ID"
@@ -251,13 +252,22 @@ const ROW_ACTIONS: Record<
 };
 
 /** `{ [status]: { [action]: toast } }` — the browser copy of ROW_ACTIONS. */
-export const rowActionToasts = (): Record<string, Record<string, string>> =>
-	Object.fromEntries(
+export const rowActionToasts = (isZh: boolean = false): Record<string, Record<string, string>> => {
+	const zhToast: Record<string, string> = {
+		Approved: "已核准",
+		"Marked as spam": "已標為垃圾",
+		Deleted: "已刪除",
+		Restored: "已還原",
+	};
+	return Object.fromEntries(
 		Object.entries(ROW_ACTIONS).map(([status, acts]) => [
 			status,
-			Object.fromEntries(acts.map((a) => [a.action, a.toast])),
+			Object.fromEntries(
+				acts.map((a) => [a.action, isZh ? (zhToast[a.toast] ?? a.toast) : a.toast]),
+			),
 		]),
 	);
+};
 
 const actionButtons = (c: AdminComment, isZh: boolean = false): string => {
 	const parts: string[] = ROW_ACTIONS[c.status].map(
@@ -375,7 +385,7 @@ export const renderQueue = (
   ${tabHidden}
   <input type="text" name="q" placeholder="${isZh ? "搜尋留言內容" : "search body"}" value="${escapeHtml(filters.q)}">
   <input type="text" name="post_slug" placeholder="${isZh ? "文章代碼 Slug" : "post slug"}" value="${escapeHtml(filters.post_slug)}">
-  ${renderHostFilter({ hosts, selected: filters.host })}
+  ${renderHostFilter({ hosts, selected: filters.host, isZh })}
   <input type="date" name="from" value="${escapeHtml(filters.from)}" title="from (UTC)">
   <input type="date" name="to" value="${escapeHtml(filters.to)}" title="to (UTC, inclusive)">
   ${filters.user_id ? `<input type="hidden" name="user_id" value="${escapeHtml(filters.user_id)}"><span class="muted">${isZh ? "使用者" : "user"}: <code>${escapeHtml(filters.user_id)}</code></span>` : ""}
@@ -421,13 +431,13 @@ export const renderQueue = (
     :class="allIds[cursor] === ${jsLiteral(c.id)} ? 'row-cursor' : ''"
     @bulk-done.window="if ($event.detail.ids.includes(${jsLiteral(c.id)})) gone = true">
   <td class="bulk-cell"><input type="checkbox" :value="${jsLiteral(c.id)}" x-model="selected" :disabled="busy"></td>
-  <td><span class="pill ${c.status}">${isZh ? (tabNames[c.status] ?? c.status) : c.status}</span>${reportBadge(reportCounts[c.id] ?? 0)}${replyHint(c, isZh)}${noteBadge(noteCounts.comment[c.id] ?? 0, isZh ? "此留言" : "this comment")}</td>
-  <td>${authorCell(c, noteCounts.user[c.user_id] ?? 0)}</td>
+  <td><span class="pill ${c.status}">${isZh ? (tabNames[c.status] ?? c.status) : c.status}</span>${reportBadge(reportCounts[c.id] ?? 0, isZh)}${replyHint(c, isZh)}${noteBadge(noteCounts.comment[c.id] ?? 0, isZh ? "此留言" : "this comment", isZh)}</td>
+  <td>${authorCell(c, noteCounts.user[c.user_id] ?? 0, isZh)}</td>
   <td class="score-cell" title="up / down">${scoreCell(c)}</td>
-  <td class="meta-cell">${metaCell(c)}</td>
+  <td class="meta-cell">${metaCell(c, isZh)}</td>
   <td class="row-body">
     <div class="md">${resanitizeBodyHtml(c.body_html)}</div>
-    ${auditStrip(latestAudit.get(c.id))}
+    ${auditStrip(latestAudit.get(c.id), isZh)}
   </td>
   <td class="actions">${actionButtons(c, isZh)}</td>
 </tr>`,
@@ -465,7 +475,7 @@ ${shortcutStrip(isZh)}
   bulkBusy: false,
   allIds: ${escapeHtml(JSON.stringify(allIds))},
   rowCtx: ${rowCtx},
-  rowActions: ${escapeHtml(JSON.stringify(rowActionToasts()))},
+  rowActions: ${escapeHtml(JSON.stringify(rowActionToasts(isZh)))},
   cursor: -1,
   done: {},
   openReply(id) {
@@ -506,7 +516,7 @@ ${shortcutStrip(isZh)}
       this.$dispatch('toast', { text: 'Cannot ' + action + ' a comment that is already ' + ctx.status, kind: 'bad' });
       return;
     }
-    if (action === 'delete' && !confirm('Delete this comment?')) return;
+    if (action === 'delete' && !confirm(${jsLiteral(isZh ? "確定要刪除此留言嗎？" : "Delete this comment?")})) return;
     // Marked done up front so a fast repeat can't fire twice on one row;
     // rolled back if the request fails, which also puts the cursor's path
     // back the way it was.
@@ -552,18 +562,18 @@ ${shortcutStrip(isZh)}
     this.selected = e.target.checked ? this.allIds.slice() : [];
   },
   act(id, action) {
-    return fetch('/admin/api/comments/' + id, {
+    return fetch('/admin/api/comments/' + encodeURIComponent(id), {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ action }),
     }).then(r => {
-      if (!r.ok) throw new Error('action failed: ' + r.status);
+      if (!r.ok) throw new Error(${jsLiteral(isZh ? "操作失敗：" : "action failed: ")} + r.status);
       return r.json();
     });
   },
   bulk(action) {
     if (this.selected.length === 0) return;
-    if (!confirm(action + ' ' + this.selected.length + ' comment(s)?')) return;
+    if (!confirm(${isZh ? "'確定要對 ' + this.selected.length + ' 則留言執行 ' + action + '？'" : "action + ' ' + this.selected.length + ' comment(s)?'"})) return;
     this.bulkBusy = true;
     const ids = this.selected.slice();
     return fetch('/admin/api/comments/bulk', {
@@ -571,39 +581,39 @@ ${shortcutStrip(isZh)}
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ ids, action }),
     }).then(r => {
-      if (!r.ok) throw new Error('bulk action failed: ' + r.status);
+      if (!r.ok) throw new Error(${jsLiteral(isZh ? "批次操作失敗：" : "bulk action failed: ")} + r.status);
       return r.json();
     }).then(j => {
       const doneIds = (j && Array.isArray(j.touched)) ? j.touched : ids;
-      this.$dispatch('toast', { text: action + ' ' + doneIds.length + ' comment(s)' });
+      this.$dispatch('toast', { text: ${isZh ? "'已對 ' + doneIds.length + ' 則留言執行 ' + action" : "action + ' ' + doneIds.length + ' comment(s)'"} });
       this.$dispatch('bulk-done', { ids: doneIds });
       this.selected = [];
     }).catch(e => {
-      this.$dispatch('toast', { text: e.message || 'Bulk failed', kind: 'bad' });
+      this.$dispatch('toast', { text: e.message || ${jsLiteral(isZh ? "批次操作失敗" : "Bulk failed")}, kind: 'bad' });
     }).finally(() => { this.bulkBusy = false; });
   }
 }" @keydown.window="onKey($event)"
    @bulk-done.window="$event.detail.ids.forEach(i => { done[i] = true; })">
   <table>
     <thead><tr>
-      <th class="bulk-cell"><input type="checkbox" @change="toggleAll($event)" :checked="selected.length > 0 && selected.length === allIds.length"></th>
-      <th>Status</th><th>Author</th><th title="Vote score">Score</th><th>Meta</th><th>Body</th><th>Actions</th>
+      <th class="bulk-cell"><input type="checkbox" aria-label="${isZh ? "全選" : "Select all"}" @change="toggleAll($event)" :checked="selected.length > 0 && selected.length === allIds.length"></th>
+      <th>${isZh ? "狀態" : "Status"}</th><th>${isZh ? "作者" : "Author"}</th><th title="${isZh ? "投票分數" : "Vote score"}">${isZh ? "分數" : "Score"}</th><th>${isZh ? "來源與資訊" : "Meta"}</th><th>${isZh ? "內容" : "Body"}</th><th>${isZh ? "操作" : "Actions"}</th>
     </tr></thead>
     <tbody>${rowsHtml}</tbody>
   </table>
   <div class="pager">${next}</div>
   <div class="bulk-bar" x-show="selected.length > 0" x-cloak>
-    <span><span x-text="selected.length"></span> selected</span>
-    <button :disabled="bulkBusy" @click="bulk('approve')">Approve</button>
-    <button :disabled="bulkBusy" class="bad" @click="bulk('spam')">Spam</button>
-    <button :disabled="bulkBusy" class="bad" @click="bulk('delete')">Delete</button>
-    <button :disabled="bulkBusy" @click="selected = []">Clear</button>
+    <span>${isZh ? '已選取 <span x-text="selected.length"></span> 則' : '<span x-text="selected.length"></span> selected'}</span>
+    <button :disabled="bulkBusy" @click="bulk('approve')">${isZh ? "核准" : "Approve"}</button>
+    <button :disabled="bulkBusy" class="bad" @click="bulk('spam')">${isZh ? "垃圾" : "Spam"}</button>
+    <button :disabled="bulkBusy" class="bad" @click="bulk('delete')">${isZh ? "刪除" : "Delete"}</button>
+    <button :disabled="bulkBusy" @click="selected = []">${isZh ? "清除選取" : "Clear"}</button>
   </div>
 </div>
-<div class="reply-modal" x-show="open" x-cloak role="dialog" aria-label="Reply to this comment"
+<div class="reply-modal" x-show="open" x-cloak role="dialog" aria-label="${isZh ? "回覆此留言" : "Reply to this comment"}"
      @click.self="open=false">
   <div class="reply-modal-inner">
-    <h3 style="margin-top:0">Reply to this comment</h3>
+    <h3 style="margin-top:0">${isZh ? "回覆此留言" : "Reply to this comment"}</h3>
     <!-- x-if rather than x-show so each open mounts a fresh composer: closing
          the modal must not leave last time's draft, preview or notify choice
          sitting in the next reply. -->
@@ -618,9 +628,10 @@ ${replyComposer({
 	// create a new property on the child instead of closing the modal. Bubble an
 	// event to the wrapper's @reply-posted handler instead.
 	onPosted: "this.$dispatch('reply-posted');",
+	isZh,
 })}
     </template>
-    <p><button class="btn" @click="open=false">Cancel</button></p>
+    <p><button class="btn" @click="open=false">${isZh ? "取消" : "Cancel"}</button></p>
   </div>
 </div>
 </div>`;

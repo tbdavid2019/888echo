@@ -44,7 +44,12 @@ const VOCAB_SEED = JSON.stringify(
 // One surface's chip list. The canonical value stays the comma-joined string
 // in texts.<key> (the hidden input), so save() posts it like any text setting
 // and the server's strict check (canonicalReactionKinds) is the only gate.
-const renderKindChips = (key: ReactionKindsKey, label: string, help: string): string => `
+const renderKindChips = (
+	key: ReactionKindsKey,
+	label: string,
+	help: string,
+	isZh: boolean = false,
+): string => `
 <div class="field-stack">
   <span class="field-text">
     <strong>${escapeHtml(label)}</strong>
@@ -63,11 +68,11 @@ const renderKindChips = (key: ReactionKindsKey, label: string, help: string): st
         </label>
         <button type="button" class="btn-secondary" x-show="kindOn('${key}', kind)"
                 :disabled="kindsOf('${key}').indexOf(kind) === 0"
-                :aria-label="'Move ' + vocab[kind].label + ' earlier'"
+                :aria-label="${isZh ? "'將 ' + vocab[kind].label + ' 往前移'" : "'Move ' + vocab[kind].label + ' earlier'"}"
                 @click="moveKind('${key}', kind, -1)">↑</button>
         <button type="button" class="btn-secondary" x-show="kindOn('${key}', kind)"
                 :disabled="kindsOf('${key}').indexOf(kind) === kindsOf('${key}').length - 1"
-                :aria-label="'Move ' + vocab[kind].label + ' later'"
+                :aria-label="${isZh ? "'將 ' + vocab[kind].label + ' 往後移'" : "'Move ' + vocab[kind].label + ' later'"}"
                 @click="moveKind('${key}', kind, 1)">↓</button>
       </li>
     </template>
@@ -263,7 +268,7 @@ const getEmailNumberMeta = (isZh: boolean): { key: NumberKey; label: string; hel
 		label: isZh ? "每日確認信發信上限 (全域)" : "Confirmation emails per day (global)",
 		help: isZh
 			? "在 24 小時時間窗口內的發信計數上限。預設值為 200，高於 Resend 免費方案的 100 封/日。若希望在郵件服務商拒絕前停止發信，可調降此數值。"
-			: "Same counter over a 24-hour window. The default 200 sits deliberately above Resend's free-tier 100/day, so your mail provider's limit is what a normal instance meets first. Lower it below 100 (minus your expected digest volume) if you'd rather Garrul stop sending before your provider starts rejecting.",
+			: "Same counter over a 24-hour window. The default 200 sits deliberately above Resend's free-tier 100/day, so your mail provider's limit is what a normal instance meets first. Lower it below 100 (minus your expected digest volume) if you'd rather 888echo stop sending before your provider starts rejecting.",
 	},
 ];
 
@@ -502,6 +507,7 @@ export const renderSettings = (
 		isZh
 			? "讀者可在留言上留下的表情符號，由左至右排列。登入讀者會在每則留言看到所有啟用的表情符號，建議不超過 6 個以維持美觀。關閉某個表情會將其隱藏；已留下的反應仍會保留並在重新開啟時顯示。至少需保留一個開啟——若需完全停用請使用上方功能開關。"
 			: "Which emoji readers can leave on a comment, left to right. Signed-in readers see every enabled emoji on every comment, so more than about six gets crowded. Turning one off hides it; reactions already left are kept and reappear if you turn it back on. At least one stays on — use the switch above to turn reactions off.",
+		isZh,
 	);
 	const pageKindChips = renderKindChips(
 		"page_reaction_kinds",
@@ -509,6 +515,7 @@ export const renderSettings = (
 		isZh
 			? "文章反應列所提供的表情符號，由左至右排列。僅在「頁面表情反應」開關開啟時使用。"
 			: "Which emoji the article bar offers, left to right. Each shows with its label, so a long list wraps onto more lines. Only used while Page reactions is on.",
+		isZh,
 	);
 
 	const initial = JSON.stringify(
@@ -705,7 +712,7 @@ export const renderSettings = (
 
     <div class="card" x-show="tab === 'moderation'" x-cloak>
       <h2>${isZh ? "隱私保留政策" : "Privacy retention"}</h2>
-      <p class="muted">${isZh ? "888echo 會儲存留言者 IP 的雜湊值（絕不儲存原始 IP），以便您識別同網路下的惡意規避者並去除重複檢舉。保留政策為其設定過期機制：超過時間窗口後，定時排程會清除留言與檢舉中的雜湊與 User-Agent。預設關閉。" : `Garrul stores a keyed hash of the commenter's IP (never
+      <p class="muted">${isZh ? "888echo 會儲存留言者 IP 的雜湊值（絕不儲存原始 IP），以便您識別同網路下的惡意規避者並去除重複檢舉。保留政策為其設定過期機制：超過時間窗口後，定時排程會清除留言與檢舉中的雜湊與 User-Agent。預設關閉。" : `888echo stores a keyed hash of the commenter's IP (never
       the address itself) so you can spot a ban evader on the same network and
       dedupe abuse reports. Retention puts an expiry on that: past the window,
       the cron erases the hash and user-agent from comments and reports, so a

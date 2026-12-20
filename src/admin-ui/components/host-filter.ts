@@ -12,14 +12,16 @@ import { escapeHtml } from "../escape";
 export const renderHostFilter = (opts: {
 	hosts: string[];
 	selected: string;
+	isZh?: boolean;
 }): string => {
+	const isZh = opts.isZh === true;
 	const optionFor = (value: string, label: string): string => {
 		const isSelected = value === opts.selected;
 		return `<option value="${escapeHtml(value)}"${isSelected ? " selected" : ""}>${escapeHtml(label)}</option>`;
 	};
 	const options = [
-		optionFor("", "all domains"),
+		optionFor("", isZh ? "所有網域" : "all domains"),
 		...opts.hosts.map((h) => optionFor(h, h)),
 	].join("");
-	return `<select name="host" title="filter by domain">${options}</select>`;
+	return `<select name="host" title="${isZh ? "依網域篩選" : "filter by domain"}">${options}</select>`;
 };
