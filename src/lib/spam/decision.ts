@@ -34,12 +34,8 @@ export type GeminiDecisionConfig = {
 const QUESTIONS = {
 	spam: {
 		type: "noul",
-		instructions: "Is this blog comment spam?",
-		criteria: {
-			true: "SEO link farms, drug/casino/loan promos, paid backlink injections, gibberish or AI-generated promo, fake reviews with URLs.",
-			false:
-				"Genuine reactions, questions, disagreement or technical discussion, even if poorly written, short, off-topic or opinionated.",
-		},
+		instructions:
+			"Is this blog comment spam? Return true for SEO link farms, drug/casino/loan promos, paid backlink injections, gibberish or AI-generated promo, or fake reviews with URLs. Return false for genuine reactions, questions, disagreement or technical discussion, even if poorly written, short, off-topic or opinionated.",
 	},
 };
 

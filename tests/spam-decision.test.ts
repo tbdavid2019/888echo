@@ -62,6 +62,7 @@ describe("Gemini Decisions spam classifier", () => {
 		const payload = JSON.parse(String(init?.body));
 		expect(payload.model).toBe(DEFAULT_GEMINI_DECISION_MODEL);
 		expect(payload.questions.spam.type).toBe("noul");
+		expect(payload.questions.spam.criteria).toBeUndefined();
 	});
 
 	it("returns ham when noul probability is below threshold / 100", async () => {
