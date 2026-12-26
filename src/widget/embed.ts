@@ -491,11 +491,30 @@ const buildToolbar = (ta: HTMLTextAreaElement): HTMLElement => {
  * notify checkbox too.
  */
 const bindComposerKeys = (form: HTMLFormElement, onCancel?: () => void): void => {
+	let composing = false;
+	let lastCompositionEndAt = -Infinity;
+	form.addEventListener("compositionstart", () => {
+		composing = true;
+	});
+	form.addEventListener("compositionend", () => {
+		composing = false;
+		lastCompositionEndAt = Date.now();
+	});
+	form.addEventListener("focusout", () => {
+		composing = false;
+	});
 	form.addEventListener("keydown", (e) => {
 		// An IME candidate window owns both keys while composing; Enter picks a
 		// candidate and Escape cancels the composition. Posting half a word of
 		// Japanese because the widget grabbed the keystroke is the failure mode.
-		if (e.isComposing) return;
+		if (
+			composing ||
+			e.isComposing ||
+			e.keyCode === 229 ||
+			Date.now() - lastCompositionEndAt < 120
+		) {
+			return;
+		}
 		if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
 			e.preventDefault();
 			// requestSubmit(), not submit(): submit() skips the submit event, and

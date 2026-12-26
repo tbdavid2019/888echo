@@ -261,9 +261,21 @@ export const layout = (
         theme: localStorage.getItem('garrul.theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
         helpOpen: false,
         navOpen: false,
+        imeComposing: false,
+        imeLastEndAt: -Infinity,
         setTheme(t) { this.theme = t; localStorage.setItem('garrul.theme', t); document.documentElement.setAttribute('data-theme', t); },
         typing(e) { const t = e.target; return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable]')); },
+        imeBlocking(e) { return !!(this.imeComposing || (e && (e.isComposing || e.keyCode === 229)) || Date.now() - this.imeLastEndAt < 120); },
+        onKeyCapture(e) {
+          if (e.key === 'Enter' && this.imeBlocking(e) && e.target && e.target.tagName !== 'TEXTAREA' && e.target.closest && e.target.closest('form')) {
+            e.preventDefault();
+          }
+        },
+        onSubmitCapture(e) {
+          if (this.imeBlocking(e)) { e.preventDefault(); e.stopImmediatePropagation(); }
+        },
         onKey(e) {
+          if (this.imeBlocking(e)) return;
           if (e.key === 'Escape') { this.helpOpen = false; return; }
           if (e.ctrlKey || e.metaKey || e.altKey) return;
           if (this.typing(e)) return;
@@ -272,6 +284,11 @@ export const layout = (
         }
       }"
       x-init="document.documentElement.setAttribute('data-theme', theme)"
+      @compositionstart.window.capture="imeComposing = true"
+      @compositionend.window.capture="imeComposing = false; imeLastEndAt = Date.now()"
+      @focusout.window.capture="imeComposing = false"
+      @keydown.window.capture="onKeyCapture($event)"
+      @submit.window.capture="onSubmitCapture($event)"
       @keydown.window="onKey($event)">
 <head>
 <meta charset="utf-8">
